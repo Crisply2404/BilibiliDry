@@ -140,8 +140,12 @@ async function main() {
     const [cardBox, playerBox] = await Promise.all([panel.boundingBox(), page.locator('.bpx-player-container').boundingBox()]);
     assert(cardBox && playerBox && Math.abs(cardBox.y - playerBox.y) <= 2 && Math.abs(cardBox.height - playerBox.height) <= 2, 'the card is level with the player and as tall');
 
-    await panel.locator('button:has-text("分析这个视频")').click();
+    // 自动分析：播放不满 10 秒不分析，播放满 10 秒后自动开始。
+    await page.evaluate(() => void document.querySelector('video')!.play());
+    await page.waitForTimeout(5000);
+    assert(mock.calls.filter((c) => c === 'analysis').length === 0, 'no automatic analysis before 10 seconds of playback');
     await panel.locator('text=这是一期讲 Agent 基础的视频').waitFor({ timeout: 30000 });
+    await page.evaluate(() => document.querySelector('video')!.pause());
     assert(await panel.locator('text=只看这几段').count(), 'whole-video analysis finished: TL;DR and highlights in the card');
     assert(mock.calls.filter((c) => c === 'analysis').length === 1, 'one model call for the whole video');
     await panel.locator('nav button:has-text("片段")').click();

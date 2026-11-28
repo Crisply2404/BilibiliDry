@@ -26,7 +26,7 @@ export const DEFAULT_SETTINGS: Settings = {
   model: findPreset('deepseek')!.model,
   reasoning: 'off',
   embeddingModel: '',
-  autoAnalyze: false,
+  autoAnalyze: true,
   autoSkip: false,
   skipReasons: ['ad', 'smalltalk', 'repeat'],
   showOnProgress: true,

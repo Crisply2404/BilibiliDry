@@ -162,7 +162,7 @@ export function Options() {
 
       <section className="card space-y-4 p-5">
         <h2 className="text-[15px] font-semibold">观看体验</h2>
-        <Toggle checked={draft.autoAnalyze} onChange={(v) => set({ autoAnalyze: v })} label="打开视频时自动分析" hint="关闭时在视频页右栏的卡片里点“分析这个视频”，更省钱" />
+        <Toggle checked={draft.autoAnalyze} onChange={(v) => set({ autoAnalyze: v })} label="播放后自动分析" hint="没分析过的视频播放满 10 秒就开始分析，只点开看一眼的不会花钱。一个十几分钟的视频约一分多钱；关闭后在卡片里手动点“分析这个视频”" />
         <Toggle checked={draft.autoSkip} onChange={(v) => set({ autoSkip: v })} label="自动跳过注水" hint="播放到下面勾选的类型时自动跳过，屏幕底部会出现“撤销”" />
         <div className="flex flex-wrap gap-2 pl-12">
           {WATER_REASONS.map((r) => {
