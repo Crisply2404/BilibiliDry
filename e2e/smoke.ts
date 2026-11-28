@@ -116,7 +116,10 @@ async function main() {
     // Settings, written the way the options page stores them.
     const optionsUrl = `chrome-extension://${extId}/options.html`;
     await new Promise((r) => setTimeout(r, 1500));
-    assert(ctx.pages().some((p) => p.url().startsWith(optionsUrl)), 'first install opens the options page');
+    const welcomePage = ctx.pages().find((p) => p.url().startsWith(`${optionsUrl}?welcome=1`));
+    assert(welcomePage, 'first install opens the settings page with the welcome steps');
+    await welcomePage.waitForSelector('text=装好了，接下来这样用');
+    assert(await welcomePage.locator('text=BilibiliDry 卡片').count(), 'the welcome steps say where the card is');
     const ext = await ctx.newPage();
     await ext.goto(optionsUrl);
     await ext.waitForSelector('text=模型服务');

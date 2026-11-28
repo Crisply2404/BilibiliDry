@@ -24,7 +24,7 @@ chrome.action.onClicked.addListener((tab) => {
 });
 
 chrome.runtime.onInstalled.addListener((details) => {
-  if (details.reason === 'install') void chrome.runtime.openOptionsPage();
+  if (details.reason === 'install') void chrome.tabs.create({ url: chrome.runtime.getURL('options.html?welcome=1') });
 });
 
 chrome.runtime.onConnect.addListener((port) => {

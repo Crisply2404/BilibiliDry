@@ -39,7 +39,31 @@ async function requestOrigin(baseUrl: string): Promise<boolean> {
   return chrome.permissions.request({ origins: [origin] });
 }
 
+/** 第一次安装时打开设置页会带上 ?welcome=1：先告诉用户卡片在哪、不配 Key 能用什么。 */
+function Welcome() {
+  return (
+    <section className="card space-y-3 border-bili-pink/30 bg-bili-pink/5 p-5">
+      <h2 className="text-[16px] font-semibold">装好了，接下来这样用</h2>
+      <ol className="list-decimal space-y-2 pl-5 text-[13px] leading-relaxed text-slate-700">
+        <li>
+          打开任意一个 B 站视频，右边弹幕列表的上面会出现 <b>BilibiliDry 卡片</b>。浏览器右上角的 BilibiliDry 图标可以收起、展开它；宽屏和全屏时，点播放器右上角的按钮打开。
+        </li>
+        <li>
+          <b>不配置也能用</b>：B 站给这个视频生成过 AI 总结的，卡片里直接显示总结和带时间的大纲；字幕可以导出成文件。
+        </li>
+        <li>
+          想让它在进度条上标出广告和寒暄、一键跳过、回答你的问题，在下面选一个模型服务、填上 API Key。推荐 DeepSeek，一个十几分钟的视频分析一次约一分多钱。
+        </li>
+      </ol>
+      <a className="btn-primary inline-flex" href="https://www.bilibili.com/" target="_blank" rel="noreferrer">
+        去 B 站打开一个视频
+      </a>
+    </section>
+  );
+}
+
 export function Options() {
+  const welcome = new URLSearchParams(location.search).has('welcome');
   const [saved, save] = useSettings();
   const [draft, setDraft] = useState<Settings | null>(null);
   const [showKey, setShowKey] = useState(false);
@@ -90,6 +114,8 @@ export function Options() {
           打开知识库
         </button>
       </header>
+
+      {welcome && <Welcome />}
 
       <section className="card space-y-4 p-5">
         <h2 className="flex items-center gap-2 text-[15px] font-semibold">
@@ -190,6 +216,13 @@ export function Options() {
           <li>没有服务器。字幕和问题只会发给你在上面填写的模型服务。</li>
           <li>API Key、分析结果、对话记录都只保存在本机浏览器（chrome.storage 与 IndexedDB）。</li>
           <li>读取字幕和 B 站 AI 总结时会带上你的 B 站登录状态，只用于请求 B 站自己的接口，每个视频只请求一次并缓存。</li>
+          <li>
+            完整说明见
+            <a className="mx-1 text-bili-blue hover:underline" href="https://github.com/Crisply2404/BilibiliDry/blob/main/PRIVACY.md" target="_blank" rel="noreferrer">
+              隐私政策
+            </a>
+            。
+          </li>
         </ul>
         <div className="flex items-center gap-3 text-[12px] text-slate-500">
           {stats && (
