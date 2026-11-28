@@ -190,7 +190,7 @@ export function Panel(props: PanelProps) {
           </div>
         )}
         {tab === 'chat' && videoId && <VideoChat videoId={videoId} bvid={bvid} configured={configured} time={time} onSeek={onSeek} />}
-        {tab === 'segments' && <div className="px-3 py-3">{segments.length ? <SegmentList segments={segments} onSeek={onSeek} current={time} highlightIds={digest?.highlightIds} /> : <Empty title="还没有片段" />}</div>}
+        {tab === 'segments' && <div className="px-3 py-3">{segments.length ? <SegmentList segments={segments} onSeek={onSeek} current={time} highlightIds={digest?.highlightIds} showGrounding={settings?.developerMode} /> : <Empty title="还没有片段" />}</div>}
         {tab === 'library' && <Library configured={configured} onSeek={onSeek} />}
         {tab === 'trace' && <div className="px-3 py-3"><TraceList traces={traces} /></div>}
       </main>

@@ -1,4 +1,4 @@
-import { AlertTriangle, BookOpen, CheckCircle2, ChevronDown, ChevronRight, CircleDashed, Loader2, Search, ShieldCheck, Sparkles, Wrench } from 'lucide-react';
+import { AlertTriangle, BookOpen, CheckCircle2, ChevronDown, ChevronRight, CircleDashed, Loader2, Search, Wrench } from 'lucide-react';
 import { Fragment, useMemo, useState, type ReactNode } from 'react';
 import { heatmap, segmentStats } from '../core/playback';
 import type { Trace } from '../core/trace/tracer';
@@ -7,6 +7,7 @@ import { formatTime } from '../core/transcript/captions';
 import { WATER_REASON_LABEL, type OfficialSummary, type Segment, type VideoDigest } from '../core/types';
 import type { ChatTurnRecord, CitationRecord, JobState, SearchResultItem } from '../shared/protocol';
 import type { LiveTurn } from './hooks';
+import { segmentColor } from './segmentColor';
 
 export type SeekFn = (time: number, bvid?: string) => void;
 
@@ -22,15 +23,15 @@ export function Ts({ t, onSeek, bvid, className }: { t: number; onSeek: SeekFn; 
   );
 }
 
-function heatColor(kind: string, value: number): string {
-  if (kind === 'water') return '#e2e8f0';
-  if (kind === 'unknown') return '#f8fafc';
-  // light pink → bilibili pink by importance
-  const a = 0.25 + 0.75 * value;
-  return `rgba(251, 114, 153, ${a.toFixed(2)})`;
+function heatColor(kind: 'dry' | 'water' | 'unknown', value: number): string {
+  return kind === 'unknown' ? '#f8fafc' : segmentColor({ kind, importance: value * 5 });
 }
 
-/** Timeline bar: pink intensity = importance, grey = filler, blank = not analysed yet. */
+/**
+ * Timeline bar in the same colours as the strip on Bilibili's progress bar: pink deepens with
+ * importance, grey is filler, blank is not analysed yet. Highlights get no extra mark here (the
+ * list labels them "重点"); hovering names the segment and says whether it is one.
+ */
 export function Heatmap({
   segments,
   duration,
@@ -75,11 +76,6 @@ export function Heatmap({
             style={{ left: `${(c.start / duration) * 100}%`, width: `${Math.max(0.15, ((c.end - c.start) / duration) * 100)}%`, background: heatColor(c.kind, c.value) }}
           />
         ))}
-        {segments
-          .filter((s) => hl.has(s.id))
-          .map((s) => (
-            <div key={s.id} className="absolute top-0 h-[3px] bg-bili-blue" style={{ left: `${(s.start / duration) * 100}%`, width: `${((s.end - s.start) / duration) * 100}%` }} />
-          ))}
         {current !== undefined && <div className="absolute top-0 h-full w-[2px] bg-slate-900" style={{ left: `${(current / duration) * 100}%` }} />}
       </div>
       {hover && (
@@ -88,7 +84,7 @@ export function Heatmap({
           {hovered && (
             <>
               {' · '}
-              {hovered.kind === 'water' ? `可跳过：${hovered.waterReason ? WATER_REASON_LABEL[hovered.waterReason] : '注水'}` : hovered.title}
+              {hovered.kind === 'water' ? `可跳过：${hovered.waterReason ? WATER_REASON_LABEL[hovered.waterReason] : '注水'}` : `${hl.has(hovered.id) ? '重点 · ' : ''}${hovered.title}`}
             </>
           )}
         </div>
@@ -185,8 +181,8 @@ export function DigestView({ digest, segments, onSeek, stats = true }: { digest:
       )}
       {highlights.length > 0 && (
         <section>
-          <h4 className="mb-1.5 flex items-center gap-1 text-[12px] font-semibold text-slate-500">
-            <Sparkles className="h-3.5 w-3.5 text-bili-pink" /> 只看这几段
+          <h4 className="mb-1.5 flex items-center gap-1.5 text-[12px] font-semibold text-slate-500">
+            <HighlightTag /> 只看这几段
           </h4>
           <ul className="space-y-1.5">
             {highlights.map((s) => (
@@ -194,10 +190,7 @@ export function DigestView({ digest, segments, onSeek, stats = true }: { digest:
                 <div className="flex items-start gap-1.5">
                   <Ts t={s.start} onSeek={onSeek} />
                   <div className="min-w-0 flex-1">
-                    <div className="text-[13px] font-medium text-slate-800">
-                      {s.title}
-                      <GroundBadge s={s} />
-                    </div>
+                    <div className="text-[13px] font-medium text-slate-800">{s.title}</div>
                     <div className="text-[12px] leading-relaxed text-slate-600">{s.summary}</div>
                   </div>
                 </div>
@@ -236,59 +229,51 @@ export function DigestView({ digest, segments, onSeek, stats = true }: { digest:
   );
 }
 
-function GroundBadge({ s }: { s: Segment }) {
-  const g = s.grounding;
-  if (!g) return null;
-  if (g.verdict === 'supported' || (!g.verdict && g.lexical >= 0.7))
-    return (
-      <span className="ml-1 inline-flex align-middle text-emerald-500" title={`字幕证据充分（词面重合 ${Math.round(g.lexical * 100)}%）${g.reason ? `：${g.reason}` : ''}`}>
-        <ShieldCheck className="h-3.5 w-3.5" />
-      </span>
-    );
-  if (g.verdict === 'partial' || g.lexical < 0.4)
-    return (
-      <span className="ml-1 inline-flex align-middle text-amber-500" title={`证据不完全${g.reason ? `：${g.reason}` : ''}（词面重合 ${Math.round(g.lexical * 100)}%）`}>
-        <AlertTriangle className="h-3.5 w-3.5" />
-      </span>
-    );
-  return null;
+/** The label for the segments in "只看这几段", the same wherever a segment is listed. */
+function HighlightTag() {
+  return <span className="chip shrink-0 bg-bili-pink/10 text-bili-pink">重点</span>;
 }
 
-export function SegmentList({ segments, onSeek, current, highlightIds }: { segments: Segment[]; onSeek: SeekFn; current?: number; highlightIds?: string[] }) {
+/**
+ * Every segment in order. Each row carries two things only: a bar on the left in the same colour
+ * the segment has on the progress bar, and a worded tag ("重点", or the kind of filler). The
+ * word-overlap check against the transcript is a debugging hint, not a guarantee, so it shows
+ * only in developer mode and only as text.
+ */
+export function SegmentList({ segments, onSeek, current, highlightIds, showGrounding = false }: { segments: Segment[]; onSeek: SeekFn; current?: number; highlightIds?: string[]; showGrounding?: boolean }) {
   const hl = new Set(highlightIds ?? []);
   return (
-    <ul className="space-y-1">
-      {segments.map((s) => {
-        const active = current !== undefined && current >= s.start && current < s.end;
-        return (
-          <li key={s.id} className={cx('rounded-lg px-2 py-1.5 text-[12px]', active ? 'bg-bili-blue/10' : 'hover:bg-slate-50', s.kind === 'water' && 'opacity-60')}>
-            <div className="flex items-start gap-1.5">
-              <Ts t={s.start} onSeek={onSeek} />
-              <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-1">
-                  {s.kind === 'water' ? (
-                    <span className="chip bg-slate-100 text-slate-500">{s.waterReason ? WATER_REASON_LABEL[s.waterReason] : '注水'}</span>
-                  ) : (
-                    <span className="text-[10px] tracking-tighter text-bili-pink">{'●'.repeat(s.importance)}</span>
+    <div className="space-y-2">
+      <p className="text-[11px] leading-relaxed text-slate-400">左边的颜色和进度条上一致：粉色越深越重要，灰色可以跳过。</p>
+      <ul className="space-y-1">
+        {segments.map((s) => {
+          const active = current !== undefined && current >= s.start && current < s.end;
+          const water = s.kind === 'water';
+          return (
+            <li key={s.id} className={cx('rounded-r-lg border-l-4 py-1.5 pl-2 pr-2 text-[12px]', active ? 'bg-bili-blue/10' : 'hover:bg-slate-50')} style={{ borderLeftColor: segmentColor(s) }}>
+              <div className="flex items-start gap-1.5">
+                <Ts t={s.start} onSeek={onSeek} />
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-1.5">
+                    {water ? <span className="chip shrink-0 bg-slate-100 text-slate-500">{s.waterReason ? WATER_REASON_LABEL[s.waterReason] : '注水'}</span> : hl.has(s.id) ? <HighlightTag /> : null}
+                    <span className={cx('truncate font-medium', water ? 'text-slate-500' : 'text-slate-800')}>{s.title}</span>
+                  </div>
+                  {!water && s.summary && <div className="mt-0.5 leading-relaxed text-slate-600">{s.summary}</div>}
+                  {!water && s.keyPoints.length > 0 && (
+                    <ul className="mt-0.5 list-disc pl-4 text-slate-500">
+                      {s.keyPoints.map((k, i) => (
+                        <li key={i}>{k}</li>
+                      ))}
+                    </ul>
                   )}
-                  <span className={cx('truncate font-medium', s.kind === 'water' ? 'text-slate-500' : 'text-slate-800')}>{s.title}</span>
-                  {hl.has(s.id) && <Sparkles className="h-3 w-3 shrink-0 text-bili-pink" />}
-                  <GroundBadge s={s} />
+                  {showGrounding && s.grounding && <div className="mt-0.5 text-[11px] text-slate-400">摘要和字幕词面重合 {Math.round(s.grounding.lexical * 100)}%</div>}
                 </div>
-                {s.kind === 'dry' && s.summary && <div className="mt-0.5 leading-relaxed text-slate-600">{s.summary}</div>}
-                {s.kind === 'dry' && s.keyPoints.length > 0 && (
-                  <ul className="mt-0.5 list-disc pl-4 text-slate-500">
-                    {s.keyPoints.map((k, i) => (
-                      <li key={i}>{k}</li>
-                    ))}
-                  </ul>
-                )}
               </div>
-            </div>
-          </li>
-        );
-      })}
-    </ul>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
   );
 }
 

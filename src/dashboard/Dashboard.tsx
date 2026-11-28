@@ -203,6 +203,7 @@ function VideoView({ id }: { id: string }) {
       </div>
 
       <Heatmap segments={bundle.segments} duration={v.durationSec} onSeek={seek} highlightIds={bundle.digest?.highlightIds} height={18} />
+      {bundle.segments.length > 0 && <p className="-mt-2 text-[11px] text-slate-400">和 B 站进度条上的颜色一致：粉色越深越重要，灰色可以跳过；鼠标停在上面看是哪一段。</p>}
       <JobBar job={bundle.job} onResume={() => analyze()} onCancel={() => void send({ type: 'CANCEL', videoId: id })} onRetryFresh={() => analyze(true)} />
       {!bundle.segments.length && !bundle.job && (
         <button className="btn-primary" onClick={() => analyze()}>
@@ -223,7 +224,7 @@ function VideoView({ id }: { id: string }) {
           </section>
           <section className="card p-4">
             <h2 className="mb-3 text-[14px] font-semibold">全部片段</h2>
-            <SegmentList segments={bundle.segments} onSeek={seek} highlightIds={bundle.digest?.highlightIds} />
+            <SegmentList segments={bundle.segments} onSeek={seek} highlightIds={bundle.digest?.highlightIds} showGrounding={settings?.developerMode} />
           </section>
         </div>
         <div className="card flex max-h-[calc(100vh-120px)] flex-col lg:sticky lg:top-4">

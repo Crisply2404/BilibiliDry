@@ -144,6 +144,10 @@ async function main() {
     await panel.locator('text=这是一期讲 Agent 基础的视频').waitFor({ timeout: 30000 });
     assert(await panel.locator('text=只看这几段').count(), 'whole-video analysis finished: TL;DR and highlights in the card');
     assert(mock.calls.filter((c) => c === 'analysis').length === 1, 'one model call for the whole video');
+    await panel.locator('nav button:has-text("片段")').click();
+    await panel.locator('text=粉色越深越重要').waitFor({ timeout: 5000 });
+    assert((await panel.locator('li .chip', { hasText: '重点' }).count()) >= 1 && (await panel.locator('li .chip', { hasText: '寒暄' }).count()) >= 1, 'segment list labels highlights and filler in words');
+    assert(!(await panel.innerText()).includes('●'), 'segment list has no unexplained importance dots');
 
     await waitFor(page, async () => (await page.locator('.bdry-progress div div').count()) >= 3, 'segments on the progress bar');
     assert(true, 'segments drawn on Bilibili\'s progress bar');

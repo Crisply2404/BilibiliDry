@@ -6,6 +6,7 @@ import { formatTime } from '../core/transcript/captions';
 import { WATER_REASON_LABEL, type Segment } from '../core/types';
 import type { VideoBundle } from '../shared/protocol';
 import type { Settings } from '../shared/settings';
+import { segmentColor } from '../ui/segmentColor';
 import { findProgressBar, findVideo, readLocation } from './page';
 
 export function useLocation() {
@@ -71,10 +72,9 @@ function useProgressHost(enabled: boolean): HTMLElement | null {
   return host;
 }
 
-const SEG_COLOR = (s: Segment) => (s.kind === 'water' ? 'rgba(148,163,184,0.95)' : `rgba(251,114,153,${(0.35 + 0.13 * s.importance).toFixed(2)})`);
 
 /** Dry/filler segments (or, without analysis, the official outline's chapter marks) on the progress bar. */
-function ProgressStrip({ segments, duration, marks, highlightIds }: { segments: Segment[]; duration: number; marks: number[]; highlightIds: Set<string> }) {
+function ProgressStrip({ segments, duration, marks }: { segments: Segment[]; duration: number; marks: number[] }) {
   if (!duration) return null;
   return (
     <div style={{ position: 'relative', width: '100%', height: '100%' }}>
@@ -87,9 +87,7 @@ function ProgressStrip({ segments, duration, marks, highlightIds }: { segments: 
             width: `${Math.max(0.15, ((s.end - s.start) / duration) * 100)}%`,
             top: 0,
             bottom: 0,
-            background: SEG_COLOR(s),
-            borderTop: highlightIds.has(s.id) ? '2px solid #fb7299' : undefined,
-            boxSizing: 'border-box'
+            background: segmentColor(s)
           }}
         />
       ))}
@@ -123,7 +121,6 @@ export function PlayerLayer({ bundle, settings, video, time, paused, seek, drawe
   const segments = bundle?.segments ?? [];
   const duration = bundle?.video?.durationSec || video?.duration || 0;
   const reasons = useMemo(() => new Set(settings?.skipReasons ?? []), [settings?.skipReasons]);
-  const highlightIds = useMemo(() => new Set(bundle?.digest?.highlightIds ?? []), [bundle?.digest]);
   const marks = useMemo(() => (bundle?.video?.official?.outline ?? []).map((o) => o.start).filter((t) => t > 1), [bundle?.video?.official]);
   const progressHost = useProgressHost(Boolean(settings?.showOnProgress));
 
@@ -170,7 +167,7 @@ export function PlayerLayer({ bundle, settings, video, time, paused, seek, drawe
 
   return (
     <>
-      {progressHost && createPortal(<ProgressStrip segments={segments} duration={duration} marks={marks} highlightIds={highlightIds} />, progressHost)}
+      {progressHost && createPortal(<ProgressStrip segments={segments} duration={duration} marks={marks} />, progressHost)}
 
       {!drawerOpen && (
         <button
