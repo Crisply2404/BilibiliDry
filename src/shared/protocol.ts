@@ -87,6 +87,7 @@ export type Request =
   | { type: 'DELETE_VIDEO'; videoId: string }
   | { type: 'SEARCH'; query: string; videoId?: string; k?: number }
   | { type: 'EXPORT_MARKDOWN'; videoId: string }
+  | { type: 'EXPORT_SUBTITLES'; videoId: string }
   | { type: 'GET_CAPTIONS'; videoId: string }
   | { type: 'GET_TRACES'; videoId?: string; limit?: number }
   | { type: 'GET_CHAT'; key: ChatKey }

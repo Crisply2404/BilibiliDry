@@ -1,9 +1,10 @@
 import { readLocation } from '../content/page';
 import { toMarkdown } from '../core/export/markdown';
+import { toSrt } from '../core/export/srt';
 import { redact } from '../core/llm/openaiCompat';
 import type { Request, Response, TabCommand, VideoBundle } from '../shared/protocol';
 import { loadSettings, normalizeSettings, saveSettings } from '../shared/settings';
-import { ensureVideo } from './bilibili';
+import { ensureCaptions, ensureVideo } from './bilibili';
 import { attachChatPort } from './chat';
 import * as store from './db';
 import { attachEventsPort, publish } from './hub';
@@ -99,6 +100,11 @@ async function handle(req: Request): Promise<unknown> {
       const b = await videoBundle(req.videoId);
       if (!b.video) throw new Error('没有这个视频的记录');
       return toMarkdown(b.video, b.segments, b.digest);
+    }
+    case 'EXPORT_SUBTITLES': {
+      const video = await store.getVideo(req.videoId);
+      if (!video) throw new Error('没有这个视频的记录');
+      return toSrt(await ensureCaptions(video));
     }
     case 'GET_CAPTIONS':
       return (await store.getCaptions(req.videoId)) ?? [];

@@ -1,4 +1,4 @@
-import { Activity, BookOpen, ChevronDown, Download, ListTree, Loader2, MessageCircle, Play, RotateCcw, Search, Settings2, Sparkles, Trash2, X } from 'lucide-react';
+import { Activity, BookOpen, Captions, ChevronDown, Download, ListTree, Loader2, MessageCircle, Play, RotateCcw, Search, Settings2, Sparkles, Trash2, X } from 'lucide-react';
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import type { Trace } from '../core/trace/tracer';
 import { segmentStats } from '../core/playback';
@@ -7,6 +7,7 @@ import type { CaptionLine } from '../core/types';
 import { send, type SearchResultItem, type VideoBundle } from '../shared/protocol';
 import { isConfigured, type Settings } from '../shared/settings';
 import { ChatThread, cx, DigestView, Empty, JobBar, OfficialSummaryView, SearchResults, SegmentList, TraceList, type LineTime } from '../ui/components';
+import { downloadText } from '../ui/download';
 import { useChat } from '../ui/hooks';
 
 type Tab = 'summary' | 'chat' | 'segments' | 'library' | 'trace';
@@ -73,10 +74,16 @@ export function Panel(props: PanelProps) {
     if (!videoId) return;
     const md = await send<string>({ type: 'EXPORT_MARKDOWN', videoId });
     await navigator.clipboard.writeText(md).catch(() => undefined);
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([md], { type: 'text/markdown;charset=utf-8' }));
-    a.download = `${(video?.title ?? 'notes').replace(/[\\/:*?"<>|]/g, '_').slice(0, 60)}.md`;
-    a.click();
+    downloadText(md, video?.title ?? 'notes', 'md', 'text/markdown');
+  };
+
+  const exportSrt = async () => {
+    if (!videoId) return;
+    try {
+      downloadText(await send<string>({ type: 'EXPORT_SUBTITLES', videoId }), video?.title ?? 'subtitles', 'srt', 'application/x-subrip');
+    } catch (err) {
+      setError(String((err as Error).message));
+    }
   };
 
   const tabs: Array<[Tab, string, typeof Sparkles]> = [
@@ -125,6 +132,7 @@ export function Panel(props: PanelProps) {
         Bilibili<span className="text-bili-pink">Dry</span>
       </span>
       <span className="flex min-w-0 flex-1 items-center gap-2 truncate">{status}</span>
+      {!collapsed && videoId && iconBtn('导出字幕（SRT）', <Captions className="h-4 w-4" />, () => void exportSrt())}
       {!collapsed && videoId && segments.length > 0 && iconBtn('导出 Markdown 笔记', <Download className="h-4 w-4" />, () => void exportMd())}
       {!collapsed && iconBtn('知识库工作台', <BookOpen className="h-4 w-4" />, () => void send({ type: 'OPEN_DASHBOARD', videoId: videoId ?? undefined }))}
       {!collapsed && iconBtn('设置', <Settings2 className="h-4 w-4" />, () => void send({ type: 'OPEN_OPTIONS' }))}

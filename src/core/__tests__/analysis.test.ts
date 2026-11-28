@@ -199,3 +199,15 @@ describe('playback', () => {
     expect(segmentStats([]).dryShare).toBeNull();
   });
 });
+
+describe('subtitle export', () => {
+  it('writes numbered SRT cues with hour-based timestamps', async () => {
+    const { toSrt } = await import('../export/srt');
+    const srt = toSrt([
+      { idx: 0, from: 0, to: 2.5, text: '大家好' },
+      { idx: 1, from: 3661.25, to: 3661.25, text: '一小时之后' },
+      { idx: 2, from: 3700, to: 3702, text: '  ' }
+    ]);
+    expect(srt).toBe('1\n00:00:00,000 --> 00:00:02,500\n大家好\n\n2\n01:01:01,250 --> 01:01:01,750\n一小时之后\n');
+  });
+});

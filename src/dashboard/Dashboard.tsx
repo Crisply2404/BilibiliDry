@@ -1,4 +1,4 @@
-import { Activity, ArrowLeft, BookOpen, Download, ExternalLink, Library, Loader2, MessageCircle, Search, Settings2, Sparkles, Trash2, Type } from 'lucide-react';
+import { Activity, ArrowLeft, BookOpen, Captions, Download, ExternalLink, Library, Loader2, MessageCircle, Search, Settings2, Sparkles, Trash2, Type } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import type { Trace } from '../core/trace/tracer';
 import { formatTime } from '../core/transcript/captions';
@@ -6,6 +6,7 @@ import type { CaptionLine } from '../core/types';
 import { videoUrl } from '../core/export/markdown';
 import { send, type JobState, type SearchResultItem, type VideoRecord } from '../shared/protocol';
 import { ChatThread, cx, DigestView, Empty, Heatmap, JobBar, OfficialSummaryView, SearchResults, SegmentList, TraceList } from '../ui/components';
+import { downloadText } from '../ui/download';
 import { useChat, useEvents, useSettings, useVideo } from '../ui/hooks';
 
 type Route = { name: 'library' } | { name: 'video'; id: string } | { name: 'traces' };
@@ -178,15 +179,22 @@ function VideoView({ id }: { id: string }) {
           <button
             className="btn-outline"
             disabled={!bundle.segments.length}
-            onClick={async () => {
-              const md = await send<string>({ type: 'EXPORT_MARKDOWN', videoId: id });
-              const a = document.createElement('a');
-              a.href = URL.createObjectURL(new Blob([md], { type: 'text/markdown;charset=utf-8' }));
-              a.download = `${v.title.replace(/[\\/:*?"<>|]/g, '_').slice(0, 60)}.md`;
-              a.click();
-            }}
+            onClick={async () => downloadText(await send<string>({ type: 'EXPORT_MARKDOWN', videoId: id }), v.title, 'md', 'text/markdown')}
           >
             <Download className="h-4 w-4" /> 导出笔记
+          </button>
+          <button
+            className="btn-outline"
+            title="字幕文件（SRT），视频播放器和字幕软件都能打开"
+            onClick={async () => {
+              try {
+                downloadText(await send<string>({ type: 'EXPORT_SUBTITLES', videoId: id }), v.title, 'srt', 'application/x-subrip');
+              } catch (err) {
+                alert(String((err as Error).message));
+              }
+            }}
+          >
+            <Captions className="h-4 w-4" /> 导出字幕
           </button>
           <button
             className="btn-ghost !text-red-600"
