@@ -1,6 +1,7 @@
 import type { ChatMessage, LlmClient, ReasoningLevel } from '../llm/types';
 import { formatTime, renderLines } from '../transcript/captions';
 import type { CaptionLine, OfficialSummary, Segment, VideoInfo } from '../types';
+import { videoHeader } from '../videoHeader';
 import { resolveCitations, type Citation } from './citations';
 
 /**
@@ -13,7 +14,7 @@ import { resolveCitations, type Citation } from './citations';
  */
 
 export interface VideoQaInput {
-  video: Pick<VideoInfo, 'title' | 'durationSec' | 'bvid' | 'owner'>;
+  video: Pick<VideoInfo, 'title' | 'durationSec' | 'bvid' | 'owner' | 'staff'>;
   lines: CaptionLine[];
   segments?: Segment[];
   official?: OfficialSummary | null;
@@ -52,12 +53,15 @@ function tableOfContents(input: VideoQaInput): string {
 
 function systemPrompt(input: VideoQaInput): string {
   const toc = tableOfContents(input);
-  return `你是 BilibiliDry 的视频助手，帮用户理解 B 站视频《${input.video.title}》（${formatTime(input.video.durationSec)}${input.video.owner ? `，UP 主：${input.video.owner}` : ''}）。下面是这个视频的完整字幕，每行格式为 [行号|时间] 文本，字幕是语音识别的，可能有同音错字。
+  return `你是 BilibiliDry 的视频助手，帮用户理解一个 B 站视频。下面是视频信息和完整字幕，字幕每行格式为 [行号|时间] 文本，是语音识别的，可能有同音错字。
+
+${videoHeader(input.video)}
 
 回答规则：
 - 只根据字幕回答。视频里没讲的就直接说“视频里没讲到”；需要补充常识时，单独一句并标明“视频外补充”。
 - 每个来自视频的结论后面用 [L行号] 标出处，例如 [L128]；跨几行就写 [L128-L131]。只引用真正说了这件事的行。
 - 先给结论再展开，简洁，用中文，适当用列表。
+- 提到某件事时写清是谁做的、谁说的：字幕里能确定是谁，就写名字或称呼；只有一个人讲的视频写“UP 主”；确定不了是谁就写“有人”，不要猜名字。
 - 问整个视频讲了什么、有哪些内容这类问题时，要从开头概括到结尾，覆盖全片：把视频按内容分成几大部分（有目录就参照目录，长视频大约 5～10 部分），每部分一两句话加出处。不要逐分钟罗列，也不要只讲前面一部分。
 ${toc ? `\n目录（按时间顺序）：\n${toc}\n` : ''}
 字幕：

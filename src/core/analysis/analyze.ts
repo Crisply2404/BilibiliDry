@@ -2,6 +2,7 @@ import { asArray, asNumber, asObject, asString, asStringArray, parseJsonLoose } 
 import type { LlmClient, ReasoningLevel } from '../llm/types';
 import { formatTime, renderLines } from '../transcript/captions';
 import { WATER_REASONS, type CaptionLine, type Chapter, type OfficialSummary, type Segment, type VideoDigest, type VideoInfo, type WaterReason } from '../types';
+import { videoHeader } from '../videoHeader';
 import { scoreGrounding } from './grounding';
 
 /**
@@ -32,7 +33,7 @@ export interface AnalyzeHooks {
 }
 
 export interface AnalyzeInput {
-  video: Pick<VideoInfo, 'videoId' | 'title' | 'durationSec' | 'owner'>;
+  video: Pick<VideoInfo, 'videoId' | 'title' | 'durationSec' | 'owner' | 'staff'>;
   lines: CaptionLine[];
   official?: OfficialSummary | null;
   /** Segments from an interrupted run; analysis continues after the last one. */
@@ -57,7 +58,7 @@ const SEGMENT_SYSTEM = `你是视频内容编辑。你会拿到一个 B 站视�
 
 输出 JSON Lines：每行一个 JSON 对象，不要代码块，不要其他文字。
 每个片段一行：
-{"t":"seg","from":起始行号,"to":结束行号,"kind":"dry","importance":4,"title":"…","summary":"…"}
+{"t":"seg","from":起始行号,"to":结束行号,"kind":"dry","importance":4,"title":"…","summary":"谁做了什么、说了什么（能确定是谁就写名字或称呼，确定不了写“有人”）"}
 {"t":"seg","from":起始行号,"to":结束行号,"kind":"water","reason":"ad","importance":1,"title":"…","summary":"…"}
 全部片段之后，最后一行输出总结：
 {"t":"digest","tldr":"一句话说清视频讲了什么（不超过 60 字）","takeaways":["最值得记住的要点，3~6 条"],"chapters":[{"from":起始行号,"title":"章节标题（不超过 14 字）"}],"highlights":[最值得看的干货片段的起始行号]}
@@ -248,7 +249,7 @@ export async function analyzeVideo(input: AnalyzeInput, deps: { llm: LlmClient }
     const assembler = new SegmentAssembler(video.videoId, lines, from, to);
     const reader = new JsonLinesReader();
     const continuing = from > 0;
-    const header = `视频标题：${video.title}\n时长：${formatTime(video.durationSec)}${video.owner ? `\nUP 主：${video.owner}` : ''}\n${officialBlock(input.official)}`;
+    const header = `${videoHeader(video)}\n${officialBlock(input.official)}`;
     const note = continuing
       ? `\n${CONTINUE_NOTE.replace('{previous}', all.map((s) => `- [${formatTime(s.start)}] ${s.title}`).join('\n').slice(-6000)).replace('{from}', String(from))}\n`
       : '';
@@ -304,7 +305,7 @@ export async function analyzeVideo(input: AnalyzeInput, deps: { llm: LlmClient }
 
 const DIGEST_SYSTEM = `你是视频内容编辑。你会拿到一个视频按时间顺序排列的片段列表，格式为 [起始行号|时间] 类型/重要度 标题：摘要。
 只输出一个 JSON 对象：{"tldr":"一句话说清视频讲了什么（不超过 60 字）","takeaways":["最值得记住的要点，3~6 条"],"chapters":[{"from":起始行号,"title":"章节标题（不超过 14 字）"}],"highlights":[最值得看的干货片段的起始行号]}
-章节按时间顺序、第一个从 0 行开始，数量约为视频分钟数的 1/3（2~12 个）。highlights 按价值从高到低，最多 {budget} 个，彼此不要挤在一起。只用列表里的信息。`;
+章节按时间顺序、第一个从 0 行开始，数量约为视频分钟数的 1/3（2~12 个）。highlights 按价值从高到低，最多 {budget} 个，彼此不要挤在一起。只用列表里的信息。tldr 和 takeaways 写清是谁做了什么、谁说了什么，片段摘要里写了是谁就照着写，确定不了是谁就写“有人”。`;
 
 async function digestFromSegments(llm: LlmClient, video: AnalyzeInput['video'], segments: Segment[], options: AnalyzeOptions): Promise<RawDigest> {
   const listing = segments
@@ -318,7 +319,7 @@ async function digestFromSegments(llm: LlmClient, video: AnalyzeInput['video'], 
     json: true,
     messages: [
       { role: 'system', content: DIGEST_SYSTEM.replace('{budget}', String(highlightBudget(video.durationSec))) },
-      { role: 'user', content: `视频标题：${video.title}\n时长：${formatTime(video.durationSec)}\n\n${listing}` }
+      { role: 'user', content: `${videoHeader(video)}\n\n${listing}` }
     ]
   });
   return readDigest(asObject(parseJsonLoose(res.content)));

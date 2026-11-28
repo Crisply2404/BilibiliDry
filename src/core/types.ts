@@ -84,6 +84,8 @@ export interface VideoInfo {
   title: string;
   partTitle?: string;
   owner?: string;
+  /** 联合投稿的成员名字（B 站视频信息里的 staff），单人投稿时为空。 */
+  staff?: string[];
   durationSec: number;
   cover?: string;
 }

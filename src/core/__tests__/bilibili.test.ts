@@ -70,6 +70,12 @@ describe('bilibili client', () => {
     expect(seen.some((u) => u.includes('player'))).toBe(false);
   });
 
+  it('reads the co-uploaders of a joint video, and leaves them out for a single uploader', async () => {
+    const joint = { ...view, data: { ...view.data, staff: [{ name: '盟主', title: 'UP主' }, { name: '弯弯', title: '参演' }] } };
+    expect((await client({ '/x/web-interface/view?': () => json(joint) }).c.videoInfo('BV1aaaaaaaaa', 1)).staff).toEqual(['盟主', '弯弯']);
+    expect((await client({ '/x/web-interface/view?': () => json(view) }).c.videoInfo('BV1aaaaaaaaa', 1)).staff).toBeUndefined();
+  });
+
   it('falls back to the signed player subtitle when the summary API is rate limited', async () => {
     const { c, seen } = client({
       '/x/web-interface/view?': () => json(view),

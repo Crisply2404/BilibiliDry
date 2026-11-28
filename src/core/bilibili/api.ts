@@ -91,6 +91,7 @@ export function createBilibiliClient(opts: { fetchImpl?: typeof fetch; now?: () 
       partTitle: pages.length > 1 ? String(part?.part ?? '') : undefined,
       owner: d.owner?.name ? String(d.owner.name) : undefined,
       mid: d.owner?.mid ? Number(d.owner.mid) : undefined,
+      staff: Array.isArray(d.staff) && d.staff.length ? d.staff.map((s: any) => String(s.name)) : undefined,
       durationSec: Number(part?.duration ?? d.duration ?? 0),
       cover: d.pic ? String(d.pic).replace(/^http:/, 'https:') : undefined
     };

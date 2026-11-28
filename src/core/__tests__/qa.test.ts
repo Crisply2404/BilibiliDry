@@ -79,6 +79,7 @@ describe('askVideo', () => {
     expect(prompts[0]).toContain('[L2-L3] 0:07 焯水');
     expect(prompts[1]).toContain('[L5] 0:21 收汁出锅');
     expect(prompts[2]).not.toContain('目录（按时间顺序）');
+    expect(prompts[0]).toContain('写清是谁做的、谁说的');
     expect(prompts[0].indexOf('目录（按时间顺序）')).toBeLessThan(prompts[0].indexOf('字幕：'));
   });
 });

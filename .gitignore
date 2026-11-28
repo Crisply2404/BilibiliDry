@@ -18,6 +18,9 @@ release
 eval/results/
 test-results/
 
+# intermediate results: one-off scripts, logs, experiment output
+.scratch/
+
 # third-party projects cloned for reading, not part of this repo
 reference/
 
