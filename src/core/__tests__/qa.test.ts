@@ -68,6 +68,19 @@ describe('askVideo', () => {
     await askVideo({ video, lines, question: '二', currentTime: 20 }, { llm });
     expect(prompts[0]).toBe(prompts[1]);
   });
+
+  it('gives the model a table of contents: our segments, or else Bilibili\'s outline', async () => {
+    const prompts: string[] = [];
+    const llm: LlmClient = { model: 'm', chat: async (r) => (prompts.push(String(r.messages[0].content)), { ...base, content: 'ok' }) };
+    const seg = { id: 's1', fromLine: 2, toLine: 3, start: 7, end: 16, kind: 'dry' as const, importance: 4, title: '焯水', summary: '', keyPoints: [] };
+    await askVideo({ video, lines, segments: [seg], question: '讲了什么' }, { llm });
+    await askVideo({ video, lines, official: { summary: '', outline: [{ title: '收汁出锅', start: 21, points: [] }] }, question: '讲了什么' }, { llm });
+    await askVideo({ video, lines, question: '讲了什么' }, { llm });
+    expect(prompts[0]).toContain('[L2-L3] 0:07 焯水');
+    expect(prompts[1]).toContain('[L5] 0:21 收汁出锅');
+    expect(prompts[2]).not.toContain('目录（按时间顺序）');
+    expect(prompts[0].indexOf('目录（按时间顺序）')).toBeLessThan(prompts[0].indexOf('字幕：'));
+  });
 });
 
 describe('askLibrary', () => {

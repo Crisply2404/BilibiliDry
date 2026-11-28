@@ -27,14 +27,39 @@ export interface VideoQaResult {
   citations: Citation[];
 }
 
+/** Line number of the first caption at or after `t`, for mapping Bilibili's outline onto lines. */
+function lineAt(lines: CaptionLine[], t: number): number {
+  const i = lines.findIndex((l) => l.to > t);
+  return i < 0 ? lines.length - 1 : i;
+}
+
+/**
+ * A table of contents for the whole video: our segments when the video has been analysed,
+ * otherwise Bilibili's own outline. It gives the model the video's shape before the long
+ * transcript, so an overview question gets an answer that spans the whole video instead of
+ * a minute-by-minute walk that stops partway (seen on a 100-minute podcast: "前 48 分钟内容概览").
+ */
+function tableOfContents(input: VideoQaInput): string {
+  if (input.segments?.length) {
+    return input.segments
+      .map((s) => `[L${s.fromLine}-L${s.toLine}] ${formatTime(s.start)} ${s.kind === 'water' ? '（可跳过）' : ''}${s.title}`)
+      .join('\n');
+  }
+  const outline = input.official?.outline ?? [];
+  if (outline.length) return outline.map((o) => `[L${lineAt(input.lines, o.start)}] ${formatTime(o.start)} ${o.title}`).join('\n');
+  return '';
+}
+
 function systemPrompt(input: VideoQaInput): string {
+  const toc = tableOfContents(input);
   return `你是 BilibiliDry 的视频助手，帮用户理解 B 站视频《${input.video.title}》（${formatTime(input.video.durationSec)}${input.video.owner ? `，UP 主：${input.video.owner}` : ''}）。下面是这个视频的完整字幕，每行格式为 [行号|时间] 文本，字幕是语音识别的，可能有同音错字。
 
 回答规则：
 - 只根据字幕回答。视频里没讲的就直接说“视频里没讲到”；需要补充常识时，单独一句并标明“视频外补充”。
 - 每个来自视频的结论后面用 [L行号] 标出处，例如 [L128]；跨几行就写 [L128-L131]。只引用真正说了这件事的行。
 - 先给结论再展开，简洁，用中文，适当用列表。
-
+- 问整个视频讲了什么、有哪些内容这类问题时，要从开头概括到结尾，覆盖全片：把视频按内容分成几大部分（有目录就参照目录，长视频大约 5～10 部分），每部分一两句话加出处。不要逐分钟罗列，也不要只讲前面一部分。
+${toc ? `\n目录（按时间顺序）：\n${toc}\n` : ''}
 字幕：
 ${renderLines(input.lines)}`;
 }
