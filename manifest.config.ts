@@ -21,7 +21,8 @@ export default defineManifest({
       // Bilibili also serves video pages under a language prefix (/zh-Hans/video/…, /en/video/…).
       matches: ['https://www.bilibili.com/video/*', 'https://www.bilibili.com/*/video/*'],
       js: ['src/content/index.tsx'],
-      run_at: 'document_idle'
+      // 页面结构解析完就注入；真正往页面里插卡片要等 B 站前端接管完成（见 content/hosts.ts）。
+      run_at: 'document_end'
     }
   ]
 });

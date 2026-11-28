@@ -78,11 +78,10 @@ const resize = new ResizeObserver(() => refresh());
  * client takes the markup over, and Vue removes the attribute when it is done. A node inserted
  * into the right column before that makes hydration fail (HierarchyRequestError inside Bilibili's
  * own script), which leaves the page half-wired: web fullscreen, for one, stops working. So
- * nothing is inserted until hydration is over, with a fallback for a page that never finishes.
+ * nothing is inserted until hydration is over.
  */
-const startedAt = Date.now();
 function hydrated(): boolean {
-  return !document.querySelector('[data-server-rendered]') || Date.now() - startedAt > 20000;
+  return !document.querySelector('[data-server-rendered]');
 }
 
 function refresh() {

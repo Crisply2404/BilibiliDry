@@ -131,7 +131,7 @@ flowchart TB
 |---|---|
 | Service worker 空闲约 30 秒会被杀，长任务跟着中断 | 任务进行中每 20 秒调一次扩展 API 续命；每出一个片段就存一次；worker 重启时把“运行中”的任务标成“已中断”，点“继续”接着跑 |
 | B 站是 SPA，切视频、切分 P 时页面不刷新 | 轮询 URL；用 `bvid_cid` 作为视频主键，分 P 不会串数据；播放器被重建时重新挂载播放器层 |
-| B 站视频页是 Vue 2 服务端渲染，前端接管（hydration）完成前 `#app` 带着 `data-server-rendered` | 这个属性消失前不往页面里插任何东西。之前在接管前就把卡片插进右栏，B 站自己的脚本抛 `HierarchyRequestError`，页面一部分逻辑没接上，网页全屏时好时坏（和加载时机有关） |
+| B 站视频页是 Vue 2 服务端渲染，前端接管（hydration）完成前 `#app` 带着 `data-server-rendered` | 这个属性消失前不往页面里插任何东西：接管前插进右栏的节点会让 B 站自己的脚本抛出 `HierarchyRequestError`，页面一部分逻辑接不上，网页全屏就会失效。content script 在页面结构解析完（`document_end`）就注入，接管一完成卡片马上出现，不用等页面里的图片和脚本全部加载完 |
 | B 站有带语言前缀的视频页（`/zh-Hans/video/…`、`/en/video/…`） | content script 的匹配规则和后台查找标签页时都带上前缀的写法 |
 | 页面 CSS 互相污染 | 播放器层和右栏卡片各在一个 Shadow DOM 里，样式用 `?inline` 注入；进度条标注只用内联样式 |
 | 模型服务地址由用户填，不能预先写死权限 | `optional_host_permissions`，在设置页点“保存”时只申请那一个域名 |
