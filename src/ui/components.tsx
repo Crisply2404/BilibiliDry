@@ -238,25 +238,36 @@ function HighlightTag() {
  * Every segment in order. Each row carries two things only: a bar on the left in the same colour
  * the segment has on the progress bar, and a worded tag ("重点", or the kind of filler). The
  * word-overlap check against the transcript is a debugging hint, not a guarantee, so it shows
- * only in developer mode and only as text.
+ * only in developer mode and only as text. With `onCorrect`, hovering a row offers to fix its
+ * label: filler that is not filler, or content that can be skipped.
  */
-export function SegmentList({ segments, onSeek, current, highlightIds, showGrounding = false }: { segments: Segment[]; onSeek: SeekFn; current?: number; highlightIds?: string[]; showGrounding?: boolean }) {
+export function SegmentList({ segments, onSeek, current, highlightIds, showGrounding = false, onCorrect }: { segments: Segment[]; onSeek: SeekFn; current?: number; highlightIds?: string[]; showGrounding?: boolean; onCorrect?: (segmentId: string, kind: Segment['kind']) => void }) {
   const hl = new Set(highlightIds ?? []);
   return (
     <div className="space-y-2">
-      <p className="text-[11px] leading-relaxed text-slate-400">左边的颜色和进度条上一致：粉色越深越重要，灰色可以跳过。</p>
+      <p className="text-[11px] leading-relaxed text-slate-400">左边的颜色和进度条上一致：粉色越深越重要，灰色可以跳过。标错了的段，鼠标移上去可以改。</p>
       <ul className="space-y-1">
         {segments.map((s) => {
           const active = current !== undefined && current >= s.start && current < s.end;
           const water = s.kind === 'water';
           return (
-            <li key={s.id} className={cx('rounded-r-lg border-l-4 py-1.5 pl-2 pr-2 text-[12px]', active ? 'bg-bili-blue/10' : 'hover:bg-slate-50')} style={{ borderLeftColor: segmentColor(s) }}>
+            <li key={s.id} className={cx('group rounded-r-lg border-l-4 py-1.5 pl-2 pr-2 text-[12px]', active ? 'bg-bili-blue/10' : 'hover:bg-slate-50')} style={{ borderLeftColor: segmentColor(s) }}>
               <div className="flex items-start gap-1.5">
                 <Ts t={s.start} onSeek={onSeek} />
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-1.5">
                     {water ? <span className="chip shrink-0 bg-slate-100 text-slate-500">{s.waterReason ? WATER_REASON_LABEL[s.waterReason] : '注水'}</span> : hl.has(s.id) ? <HighlightTag /> : null}
                     <span className={cx('truncate font-medium', water ? 'text-slate-500' : 'text-slate-800')}>{s.title}</span>
+                    {s.corrected && <span className="shrink-0 text-[11px] text-slate-400">你改过</span>}
+                    {onCorrect && (
+                      <button
+                        className="ml-auto shrink-0 rounded px-1.5 py-0.5 text-[11px] text-slate-400 opacity-0 hover:bg-slate-200 hover:text-slate-600 focus:opacity-100 group-hover:opacity-100"
+                        title={water ? '这段有内容，以后不再跳过' : '这段可以跳过'}
+                        onClick={() => onCorrect(s.id, water ? 'dry' : 'water')}
+                      >
+                        {water ? '不是注水' : '可以跳过'}
+                      </button>
+                    )}
                   </div>
                   {!water && s.summary && <div className="mt-0.5 leading-relaxed text-slate-600">{s.summary}</div>}
                   {!water && s.keyPoints.length > 0 && (

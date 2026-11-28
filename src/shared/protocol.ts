@@ -88,6 +88,7 @@ export type Request =
   | { type: 'SEARCH'; query: string; videoId?: string; k?: number }
   | { type: 'EXPORT_MARKDOWN'; videoId: string }
   | { type: 'EXPORT_SUBTITLES'; videoId: string }
+  | { type: 'CORRECT_SEGMENT'; videoId: string; segmentId: string; kind: Segment['kind'] }
   | { type: 'GET_CAPTIONS'; videoId: string }
   | { type: 'GET_TRACES'; videoId?: string; limit?: number }
   | { type: 'GET_CHAT'; key: ChatKey }

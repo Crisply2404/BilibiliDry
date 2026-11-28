@@ -3,7 +3,7 @@ import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import type { Trace } from '../core/trace/tracer';
 import { segmentStats } from '../core/playback';
 import { formatTime } from '../core/transcript/captions';
-import type { CaptionLine } from '../core/types';
+import type { CaptionLine, Segment } from '../core/types';
 import { send, type SearchResultItem, type VideoBundle } from '../shared/protocol';
 import { isConfigured, type Settings } from '../shared/settings';
 import { ChatThread, cx, DigestView, Empty, JobBar, OfficialSummaryView, SearchResults, SegmentList, TraceList, type LineTime } from '../ui/components';
@@ -75,6 +75,12 @@ export function Panel(props: PanelProps) {
     const md = await send<string>({ type: 'EXPORT_MARKDOWN', videoId });
     await navigator.clipboard.writeText(md).catch(() => undefined);
     downloadText(md, video?.title ?? 'notes', 'md', 'text/markdown');
+  };
+
+  const correct = async (segmentId: string, kind: Segment['kind']) => {
+    if (!videoId) return;
+    const next = await send<Segment[]>({ type: 'CORRECT_SEGMENT', videoId, segmentId, kind });
+    setBundle((b) => (b ? { ...b, segments: next } : b));
   };
 
   const exportSrt = async () => {
@@ -198,7 +204,7 @@ export function Panel(props: PanelProps) {
           </div>
         )}
         {tab === 'chat' && videoId && <VideoChat videoId={videoId} bvid={bvid} configured={configured} time={time} onSeek={onSeek} />}
-        {tab === 'segments' && <div className="px-3 py-3">{segments.length ? <SegmentList segments={segments} onSeek={onSeek} current={time} highlightIds={digest?.highlightIds} showGrounding={settings?.developerMode} /> : <Empty title="还没有片段" />}</div>}
+        {tab === 'segments' && <div className="px-3 py-3">{segments.length ? <SegmentList segments={segments} onSeek={onSeek} current={time} highlightIds={digest?.highlightIds} showGrounding={settings?.developerMode} onCorrect={correct} /> : <Empty title="还没有片段" />}</div>}
         {tab === 'library' && <Library configured={configured} onSeek={onSeek} />}
         {tab === 'trace' && <div className="px-3 py-3"><TraceList traces={traces} /></div>}
       </main>

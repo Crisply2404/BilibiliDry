@@ -4,7 +4,7 @@ import { lexicalGrounding } from '../analysis/grounding';
 import { toMarkdown } from '../export/markdown';
 import { parseJsonLoose } from '../llm/json';
 import type { ChatRequest, ChatResult, LlmClient } from '../llm/types';
-import { heatmap, nextDryStart, segmentStats, skipTarget } from '../playback';
+import { correctSegment, heatmap, nextDryStart, segmentStats, skipTarget } from '../playback';
 import { cleanCaptions } from '../transcript/captions';
 import type { Segment, VideoInfo } from '../types';
 
@@ -193,6 +193,16 @@ describe('playback', () => {
     expect(nextDryStart(segs, 5)).toBe(20);
     const cells = heatmap(segs, 100);
     expect(cells[cells.length - 1]).toMatchObject({ start: 62, end: 100, kind: 'unknown' });
+  });
+  it('lets the viewer correct a segment either way, and refuses an unknown one', () => {
+    const toDry = correctSegment(segs, segs[1].id, 'dry');
+    expect(toDry[1]).toMatchObject({ kind: 'dry', corrected: true });
+    expect(toDry[1].importance).toBeGreaterThanOrEqual(2);
+    expect(toDry[1].waterReason).toBeUndefined();
+    expect(skipTarget(toDry, 2, new Set(['smalltalk', 'ad']))).toBe(10);
+    const toWater = correctSegment(segs, segs[2].id, 'water');
+    expect(toWater[2]).toMatchObject({ kind: 'water', waterReason: 'no_new_info', importance: 1, corrected: true });
+    expect(() => correctSegment(segs, 'nope', 'dry')).toThrow('没有这个片段');
   });
   it('computes the dry share over the analysed time only', () => {
     expect(segmentStats(segs)).toEqual({ drySec: 40, waterSec: 22, dryShare: 40 / 62 });

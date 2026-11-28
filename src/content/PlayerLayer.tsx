@@ -4,7 +4,7 @@ import { createPortal } from 'react-dom';
 import { segmentAt, segmentStats, skipTarget } from '../core/playback';
 import { formatTime } from '../core/transcript/captions';
 import { WATER_REASON_LABEL, type Segment } from '../core/types';
-import type { VideoBundle } from '../shared/protocol';
+import { send, type VideoBundle } from '../shared/protocol';
 import type { Settings } from '../shared/settings';
 import { segmentColor } from '../ui/segmentColor';
 import { findProgressBar, findVideo, readLocation } from './page';
@@ -111,7 +111,7 @@ export interface PlayerLayerProps {
 
 /** What sits on the player itself: the progress-bar strip, the skip button, the auto-skip notice and the entry button. */
 export function PlayerLayer({ bundle, settings, video, time, paused, seek, drawerOpen, onOpenPanel }: PlayerLayerProps) {
-  const [toast, setToast] = useState<{ text: string; undoTo?: number } | null>(null);
+  const [toast, setToast] = useState<{ text: string; undoTo?: number; segmentId?: string } | null>(null);
   const [pill, setPill] = useState(false);
   const allowed = useRef(new Set<string>());
   const videoId = bundle?.video?.videoId;
@@ -133,7 +133,7 @@ export function PlayerLayer({ bundle, settings, video, time, paused, seek, drawe
     const from = time;
     video.currentTime = target;
     allowed.current.add(current.id);
-    setToast({ text: `已跳过 ${formatTime(target - from)} ${current.waterReason ? WATER_REASON_LABEL[current.waterReason] : '注水'}`, undoTo: from });
+    setToast({ text: `已跳过 ${formatTime(target - from)} ${current.waterReason ? WATER_REASON_LABEL[current.waterReason] : '注水'}`, undoTo: from, segmentId: current.id });
   }, [time, settings?.autoSkip, segments, reasons, video, paused, current]);
 
   useEffect(() => {
@@ -212,6 +212,19 @@ export function PlayerLayer({ bundle, settings, video, time, paused, seek, drawe
               }}
             >
               撤销
+            </button>
+          )}
+          {toast.undoTo !== undefined && toast.segmentId && videoId && (
+            <button
+              className="text-white/70 hover:text-white hover:underline"
+              title="这段有内容：改成干货，跳回去接着看，以后不再跳过"
+              onClick={() => {
+                void send({ type: 'CORRECT_SEGMENT', videoId, segmentId: toast.segmentId!, kind: 'dry' });
+                seek(toast.undoTo!);
+                setToast(null);
+              }}
+            >
+              标错了
             </button>
           )}
         </div>

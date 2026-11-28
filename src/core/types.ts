@@ -58,6 +58,8 @@ export interface Segment {
   grounding?: Grounding;
   /** Set when the strong model rewrote the summary of a highlight. */
   refined?: boolean;
+  /** 用户点了“标错了”，干货和注水被手动改过。 */
+  corrected?: boolean;
 }
 
 export interface Chapter {

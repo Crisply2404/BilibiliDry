@@ -2,6 +2,7 @@ import { readLocation } from '../content/page';
 import { toMarkdown } from '../core/export/markdown';
 import { toSrt } from '../core/export/srt';
 import { redact } from '../core/llm/openaiCompat';
+import { correctSegment, segmentStats } from '../core/playback';
 import type { Request, Response, TabCommand, VideoBundle } from '../shared/protocol';
 import { loadSettings, normalizeSettings, saveSettings } from '../shared/settings';
 import { ensureCaptions, ensureVideo } from './bilibili';
@@ -100,6 +101,19 @@ async function handle(req: Request): Promise<unknown> {
       const b = await videoBundle(req.videoId);
       if (!b.video) throw new Error('没有这个视频的记录');
       return toMarkdown(b.video, b.segments, b.digest);
+    }
+    case 'CORRECT_SEGMENT': {
+      const segments = correctSegment(await store.getSegments(req.videoId), req.segmentId, req.kind);
+      await store.putSegments(req.videoId, segments);
+      const video = await store.getVideo(req.videoId);
+      if (video) {
+        const stats = segmentStats(segments);
+        await store.putVideo({ ...video, waterSec: stats.waterSec, dryShare: stats.dryShare ?? undefined });
+      }
+      invalidate(req.videoId);
+      publish({ type: 'SEGMENTS', videoId: req.videoId, segments }, req.videoId);
+      publish({ type: 'LIBRARY_CHANGED' });
+      return segments;
     }
     case 'EXPORT_SUBTITLES': {
       const video = await store.getVideo(req.videoId);

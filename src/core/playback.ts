@@ -64,6 +64,23 @@ export function heatmap(segments: Segment[], durationSec: number): HeatCell[] {
   return cells;
 }
 
+/**
+ * 用户纠正一段的标注：注水改成干货（以后不再跳过），或者干货改成可跳过（理由记为“无新信息”）。
+ * 改过的片段带 corrected 标记，重新分析之前一直保留用户的判断。
+ */
+export function correctSegment(segments: Segment[], id: string, kind: Segment['kind']): Segment[] {
+  const found = segments.find((s) => s.id === id);
+  if (!found) throw new Error(`没有这个片段：${id}`);
+  return segments.map((s) => {
+    if (s.id !== id) return s;
+    if (kind === 'dry') {
+      const { waterReason: _w, ...rest } = s;
+      return { ...rest, kind, importance: Math.max(2, s.importance), corrected: true };
+    }
+    return { ...s, kind, waterReason: 'no_new_info', importance: 1, corrected: true };
+  });
+}
+
 export interface SegmentStats {
   drySec: number;
   waterSec: number;

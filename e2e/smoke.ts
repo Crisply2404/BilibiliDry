@@ -148,6 +148,12 @@ async function main() {
     await panel.locator('text=粉色越深越重要').waitFor({ timeout: 5000 });
     assert((await panel.locator('li .chip', { hasText: '重点' }).count()) >= 1 && (await panel.locator('li .chip', { hasText: '寒暄' }).count()) >= 1, 'segment list labels highlights and filler in words');
     assert(!(await panel.innerText()).includes('●'), 'segment list has no unexplained importance dots');
+    const waterBefore = await panel.locator('li .chip', { hasText: '无新信息' }).count();
+    const lastRow = panel.locator('li').filter({ has: page.locator('button', { hasText: '可以跳过' }) }).last();
+    await lastRow.hover();
+    await lastRow.locator('button', { hasText: '可以跳过' }).click();
+    await panel.locator('text=你改过').waitFor({ timeout: 5000 });
+    assert((await panel.locator('li .chip', { hasText: '无新信息' }).count()) === waterBefore + 1, 'a segment can be corrected from the list, and the correction is kept');
     const [srt] = await Promise.all([page.waitForEvent('download'), panel.locator('button[title="导出字幕（SRT）"]').click()]);
     const srtText = readFileSync((await srt.path())!, 'utf8');
     assert(srt.suggestedFilename().endsWith('.srt') && srtText.startsWith('1\n00:00:') && srtText.includes(lines[0].text), 'the card exports the subtitles as an SRT file');

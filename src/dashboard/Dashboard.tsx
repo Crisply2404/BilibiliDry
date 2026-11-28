@@ -232,7 +232,13 @@ function VideoView({ id }: { id: string }) {
           </section>
           <section className="card p-4">
             <h2 className="mb-3 text-[14px] font-semibold">全部片段</h2>
-            <SegmentList segments={bundle.segments} onSeek={seek} highlightIds={bundle.digest?.highlightIds} showGrounding={settings?.developerMode} />
+            <SegmentList
+              segments={bundle.segments}
+              onSeek={seek}
+              highlightIds={bundle.digest?.highlightIds}
+              showGrounding={settings?.developerMode}
+              onCorrect={(segmentId, kind) => void send({ type: 'CORRECT_SEGMENT', videoId: id, segmentId, kind })}
+            />
           </section>
         </div>
         <div className="card flex max-h-[calc(100vh-120px)] flex-col lg:sticky lg:top-4">
