@@ -18,7 +18,8 @@
     "e2e": "tsx e2e/smoke.ts",
     "demo": "vite --config vite.demo.config.ts",
     "demo:build": "vite build --config vite.demo.config.ts && node scripts/scan-secrets.mjs dist-demo",
-    "e2e:demo": "tsx e2e/demo.ts"
+    "e2e:demo": "tsx e2e/demo.ts",
+    "icon": "tsx scripts/icon/icon.ts ."
   },
   "dependencies": {
     "idb": "^8.0.3",
@@ -28,6 +29,7 @@
   },
   "devDependencies": {
     "@crxjs/vite-plugin": "^2.0.0",
+    "@resvg/resvg-js": "^2.6.2",
     "@types/chrome": "^0.0.268",
     "@types/node": "^22.14.0",
     "@types/react": "^19.1.0",
