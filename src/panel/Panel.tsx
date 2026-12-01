@@ -137,7 +137,8 @@ export function Panel(props: PanelProps) {
       <span className="shrink-0 text-[14px] font-medium text-bili-ink">
         Bilibili<span className="text-bili-pink">Dry</span>
       </span>
-      <span className="flex min-w-0 flex-1 items-center gap-2 truncate">{status}</span>
+      {/* 放不下的状态整项换到被隐藏的第二行，不会只露出半个字 */}
+      <span className="flex h-4 min-w-0 flex-1 flex-wrap items-center gap-x-2 overflow-hidden whitespace-nowrap leading-4">{status}</span>
       {!collapsed && videoId && iconBtn('导出字幕（SRT）', <Captions className="h-4 w-4" />, () => void exportSrt())}
       {!collapsed && videoId && segments.length > 0 && iconBtn('导出 Markdown 笔记', <Download className="h-4 w-4" />, () => void exportMd())}
       {!collapsed && iconBtn('知识库工作台', <BookOpen className="h-4 w-4" />, () => void send({ type: 'OPEN_DASHBOARD', videoId: videoId ?? undefined }))}
@@ -176,9 +177,9 @@ export function Panel(props: PanelProps) {
         <JobBar job={job} onResume={() => void analyze()} onCancel={() => videoId && void send({ type: 'CANCEL', videoId })} onRetryFresh={() => void analyze(true)} />
       </div>
 
-      <nav className="flex shrink-0 items-center gap-1 border-b border-slate-100 px-2">
+      <nav className="flex shrink-0 items-center gap-0.5 border-b border-slate-100 px-2">
         {tabs.map(([key, label, Icon]) => (
-          <button key={key} className={cx('flex items-center gap-1 border-b-2 px-2 py-2 text-[12px]', tab === key ? 'border-bili-pink font-medium text-bili-pink' : 'border-transparent text-slate-500 hover:text-slate-700')} onClick={() => setTab(key)}>
+          <button key={key} className={cx('flex shrink-0 items-center gap-1 whitespace-nowrap border-b-2 px-1.5 py-2 text-[12px]', tab === key ? 'border-bili-pink font-medium text-bili-pink' : 'border-transparent text-slate-500 hover:text-slate-700')} onClick={() => setTab(key)}>
             <Icon className="h-3.5 w-3.5" />
             {label}
           </button>

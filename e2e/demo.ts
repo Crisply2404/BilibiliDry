@@ -53,6 +53,32 @@ async function main() {
     await panel(page).locator('button', { hasText: '分析这个视频' }).click();
     await waitPanel(page, 'Agent = 大模型 + 循环 + 工具');
     assert((await page.locator('.bdry-progress div div').count()) >= 10, 'whole-video analysis drew every segment on the progress bar');
+    const widths = await page.evaluate(() => {
+      const card = document.getElementById('bilibilidry-card')!;
+      return { card: card.getBoundingClientRect().width, column: card.parentElement!.getBoundingClientRect().width };
+    });
+    assert(widths.card <= widths.column, `the card stays inside the right column after analysis (${widths.card} <= ${widths.column})`);
+    const status = await page.evaluate(() => {
+      const header = document.getElementById('bilibilidry-card')!.shadowRoot!.querySelector('header')!;
+      const wrap = header.querySelector<HTMLElement>('span.flex-wrap')!.getBoundingClientRect();
+      // 每一项要么整个显示在第一行，要么整个被换到看不见的第二行
+      return [...header.querySelectorAll('span.flex-wrap > span')].map((el) => {
+        const r = el.getBoundingClientRect();
+        return { text: el.textContent, shown: r.top < wrap.bottom, whole: r.top >= wrap.bottom || r.right <= wrap.right + 0.5 };
+      });
+    });
+    assert(status.length > 0 && status[0].shown && status.every((s) => s.whole), `the header status shows whole items only (${JSON.stringify(status)})`);
+    const tabRows = await page.evaluate(() => {
+      const card = document.getElementById('bilibilidry-card')!;
+      const nav = card.shadowRoot!.querySelector('nav')!;
+      const right = card.getBoundingClientRect().right;
+      // 只看标签，右边的“重新分析”是一个只有图标的小按钮
+      return [...nav.querySelectorAll('button:not([title])')].map((b) => {
+        const r = b.getBoundingClientRect();
+        return { text: b.textContent, height: Math.round(r.height), inside: r.right <= right };
+      });
+    });
+    assert(tabRows.every((t) => t.height === tabRows[0].height && t.inside), `the tabs sit on one line inside the card (${JSON.stringify(tabRows)})`);
 
     await page.waitForFunction(() => (document.getElementById('bilibilidry-host')?.shadowRoot?.textContent ?? '').includes('跳过寒暄'), null, { timeout: 10000 });
     assert(true, 'skip button shows inside the player during the intro filler');

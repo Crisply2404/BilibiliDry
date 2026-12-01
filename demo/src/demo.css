@@ -127,6 +127,8 @@ a {
   position: sticky;
   top: 72px;
   display: grid;
+  /* 列宽固定为右栏宽度，卡片里放不下的内容在卡片内部换行或截断，不会把这一列撑宽 */
+  grid-template-columns: minmax(0, 1fr);
   gap: 12px;
 }
 
