@@ -219,6 +219,7 @@ async function main() {
     const dash = await ctx.newPage();
     await dash.goto(`chrome-extension://${extId}/dashboard.html`);
     await dash.waitForSelector(`text=${built.video.title.slice(0, 10)}`, { timeout: 10000 });
+    assert(await dash.evaluate(() => document.querySelector<HTMLImageElement>('header img')!.naturalWidth === 32), 'dashboard header shows the extension icon');
     await dash.click(`text=${built.video.title.slice(0, 10)}`);
     await dash.waitForSelector('text=全部片段');
     await dash.click('main nav >> text=调用记录');

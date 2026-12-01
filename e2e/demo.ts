@@ -84,6 +84,7 @@ async function main() {
     await dash.goto(new URL('dashboard.html', page.url().replace(/video\/.*$/, '')).href);
     await dash.waitForFunction(() => /2 个视频/.test(document.body.innerText), null, { timeout: 10000 });
     assert(true, 'dashboard lists both videos');
+    assert(await dash.evaluate(() => document.querySelector<HTMLImageElement>('header img')!.naturalWidth === 32), 'dashboard header shows the extension icon');
     assert(errors.length === 0, `no page errors (${errors.join('; ')})`);
     console.log('\nDemo E2E passed');
   } finally {

@@ -1,4 +1,4 @@
-import { Activity, ArrowLeft, BookOpen, Captions, Download, ExternalLink, Library, Loader2, MessageCircle, Search, Settings2, Sparkles, Trash2, Type } from 'lucide-react';
+import { Activity, ArrowLeft, Captions, Download, ExternalLink, Library, Loader2, MessageCircle, Search, Settings2, Sparkles, Trash2, Type } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import type { Trace } from '../core/trace/tracer';
 import { formatTime } from '../core/transcript/captions';
@@ -339,7 +339,7 @@ export function Dashboard() {
       <header className="sticky top-0 z-10 border-b border-slate-200 bg-white/90 backdrop-blur">
         <div className="mx-auto flex max-w-6xl items-center gap-4 px-5 py-3">
           <button className="flex items-center gap-2 text-[16px] font-bold" onClick={() => go('/')}>
-            <BookOpen className="h-5 w-5 text-bili-pink" />
+            <img src="icons/icon32.png" alt="" className="h-8 w-8 [image-rendering:pixelated]" />
             Bilibili<span className="-ml-2 text-bili-pink">Dry</span>
           </button>
           <span className="flex-1" />
