@@ -101,8 +101,9 @@ export function Panel(props: PanelProps) {
   ];
 
   const status: ReactNode = running ? (
-    <span className="flex items-center gap-1 text-slate-500">
-      <Loader2 className="h-3 w-3 animate-spin text-bili-pink" />
+    // 转圈图标放在文字行里，这一项的底边由文字决定，和前面的产品名字对齐
+    <span className="text-slate-500">
+      <Loader2 className="mr-1 inline h-3 w-3 animate-spin align-[-2px] text-bili-pink" />
       分析中 {job?.linesTotal ? Math.round((job.linesDone / job.linesTotal) * 100) : 0}%
     </span>
   ) : stats.dryShare !== null ? (
@@ -134,11 +135,14 @@ export function Panel(props: PanelProps) {
       title={variant === 'card' ? (collapsed ? '展开' : '收起') : undefined}
     >
       <Sparkles className="h-4 w-4 shrink-0 text-bili-pink" />
-      <span className="shrink-0 text-[14px] font-medium text-bili-ink">
-        Bilibili<span className="text-bili-pink">Dry</span>
+      {/* 产品名字和后面的状态字号不同，按字的底边对齐 */}
+      <span className="flex min-w-0 flex-1 items-baseline gap-2">
+        <span className="shrink-0 text-[14px] font-medium text-bili-ink">
+          Bilibili<span className="text-bili-pink">Dry</span>
+        </span>
+        {/* 放不下的状态整项换到被隐藏的第二行，不会只露出半个字 */}
+        <span className="flex h-4 min-w-0 flex-1 flex-wrap items-center gap-x-2 overflow-hidden whitespace-nowrap leading-4">{status}</span>
       </span>
-      {/* 放不下的状态整项换到被隐藏的第二行，不会只露出半个字 */}
-      <span className="flex h-4 min-w-0 flex-1 flex-wrap items-center gap-x-2 overflow-hidden whitespace-nowrap leading-4">{status}</span>
       {!collapsed && videoId && iconBtn('导出字幕（SRT）', <Captions className="h-4 w-4" />, () => void exportSrt())}
       {!collapsed && videoId && segments.length > 0 && iconBtn('导出 Markdown 笔记', <Download className="h-4 w-4" />, () => void exportMd())}
       {!collapsed && iconBtn('知识库工作台', <BookOpen className="h-4 w-4" />, () => void send({ type: 'OPEN_DASHBOARD', videoId: videoId ?? undefined }))}

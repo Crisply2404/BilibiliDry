@@ -68,6 +68,21 @@ async function main() {
       });
     });
     assert(status.length > 0 && status[0].shown && status.every((s) => s.whole), `the header status shows whole items only (${JSON.stringify(status)})`);
+    const baselines = await page.evaluate(() => {
+      const header = document.getElementById('bilibilidry-card')!.shadowRoot!.querySelector('header')!;
+      // 在文字后面放一个高度为 0 的行内块，它的位置就是这一行字的底边（基线）。
+      // tsx 会给有名字的内部函数加上页面里不存在的 __name，所以这里直接对数组逐个处理
+      const [name, status] = [header.querySelector('span.items-baseline > span')!, header.querySelector('span.flex-wrap > span')!].map((el) => {
+        const probe = document.createElement('i');
+        probe.style.cssText = 'display:inline-block;width:0;height:0';
+        el.append(probe);
+        const y = probe.getBoundingClientRect().top;
+        probe.remove();
+        return y;
+      });
+      return { name, status };
+    });
+    assert(Math.abs(baselines.name - baselines.status) < 0.5, `the product name and the status share one baseline (${JSON.stringify(baselines)})`);
     const tabRows = await page.evaluate(() => {
       const card = document.getElementById('bilibilidry-card')!;
       const nav = card.shadowRoot!.querySelector('nav')!;
