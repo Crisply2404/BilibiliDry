@@ -138,7 +138,18 @@ function highlightCoverage(segments: Segment[], digest: VideoDigest | null, labe
   return { coverage: labels.key.length ? covered / labels.key.length : 0, precision: hl.length ? onKey / hl.length : 0, count: hl.length };
 }
 
+/** 阅卷模型偶尔不按要求输出 JSON（55 题 × 2 种做法 × 5 次运行里出现过一次），这时重新阅卷，三次都没有 JSON 才报错 */
 async function judge(llm: LlmClient, q: string, reference: string, answer: string, absent: boolean): Promise<number> {
+  for (let attempt = 1; ; attempt++) {
+    const content = await judgeOnce(llm, q, reference, answer, absent);
+    if (attempt === 3 || /\{[\s\S]*\}/.test(content)) {
+      const o = parseJsonLoose(content) as { score?: number };
+      return [0, 0.5, 1].includes(Number(o.score)) ? Number(o.score) : 0;
+    }
+  }
+}
+
+async function judgeOnce(llm: LlmClient, q: string, reference: string, answer: string, absent: boolean): Promise<string> {
   const res = await llm.chat({
     purpose: 'judge',
     json: true,
@@ -153,8 +164,7 @@ async function judge(llm: LlmClient, q: string, reference: string, answer: strin
       { role: 'user', content: `问题：${q}\n参考答案：${reference}\n学生回答：${answer}` }
     ]
   });
-  const o = parseJsonLoose(res.content) as { score?: number };
-  return [0, 0.5, 1].includes(Number(o.score)) ? Number(o.score) : 0;
+  return res.content;
 }
 
 const totalsRow = (t: TraceTotals) => ({ calls: t.llmCalls, prompt: t.promptTokens, cached: t.cachedTokens, completion: t.completionTokens, costUsd: t.costUsd, wallSec: t.wallMs / 1000 });
