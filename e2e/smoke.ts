@@ -92,6 +92,31 @@ async function main() {
           </body></html>`
       })
     );
+    // 播放列表页照真实页面的结构：左边 #bilibili-player 里是播放器，右栏依次是 UP 主、弹幕列表、视频列表
+    await ctx.route('https://www.bilibili.com/list/**', (r) =>
+      r.fulfill({
+        contentType: 'text/html',
+        body: `<!doctype html><html><head><meta charset="utf-8"></head><body style="margin:0;background:#fff"><div id="app">
+          <div id="mirror-vdcon" class="playlist-container" style="display:flex;gap:30px;padding-top:96px">
+            <div class="playlist-container--left">
+              <div id="playerWrap" class="player-wrap"><div id="bilibili-player">
+                <div class="bpx-player-container" data-screen="normal" style="position:relative;width:900px;height:506px;background:#000">
+                  <video src="https://media.e2e.test/agent-intro.mp4" muted style="width:900px;height:506px"></video>
+                  <div class="bpx-player-progress-wrap" style="position:absolute;left:12px;right:12px;bottom:70px;height:16px">
+                    <div class="bpx-player-progress"><div class="bpx-player-progress-schedule-wrap" style="position:relative;height:4px;background:rgba(255,255,255,.3)"></div></div>
+                  </div>
+                </div>
+              </div></div>
+            </div>
+            <div class="playlist-container--right" style="width:350px;margin-top:-96px">
+              <div class="up-panel-container" style="height:96px">UP</div>
+              <div id="danmukuBox" class="danmaku-box">弹幕列表</div>
+              <div class="action-list-container">稍后再看列表</div>
+            </div>
+          </div>
+          </div></body></html>`
+      })
+    );
     await ctx.route('https://media.e2e.test/**', (r) => r.fulfill({ contentType: 'video/mp4', body: media }));
     await ctx.route('https://api.bilibili.com/x/web-interface/view?**', (r) =>
       r.fulfill({ json: { code: 0, data: { bvid: BVID, aid: 42, cid: CID, title: built.video.title, duration: built.video.durationSec, owner: { name: '测试UP', mid: 7 }, pages: [{ cid: CID, page: 1, part: 'P1', duration: built.video.durationSec }] } } })
@@ -220,6 +245,16 @@ async function main() {
     await drawer.locator('text=调用了 1 次工具').waitFor({ timeout: 20000 });
     assert(await drawer.locator(`text=知识库里《大模型 Agent 入门》讲过`).count(), 'in the drawer: library agent searched, then answered with a cross-video citation');
     await page.screenshot({ path: path.join(SHOTS, 'drawer-library.png') });
+
+    // 稍后再看、收藏夹、合集用的播放列表页：当前视频在 ?bvid= 里，右栏是 .playlist-container--right
+    const list = await ctx.newPage();
+    await list.goto(`https://www.bilibili.com/list/watchlater?oid=42&bvid=${BVID}`);
+    await waitFor(list, async () => (await list.locator('.playlist-container--right > #bilibilidry-card + #danmukuBox').count()) > 0, 'card in the playlist page');
+    await list.locator('#bilibilidry-card').locator('text=只看这几段').waitFor({ timeout: 15000 });
+    assert(true, 'the playlist player (watch later) shows the card above the danmaku list, with the analysis');
+    await waitFor(list, async () => (await list.locator('.bpx-player-container .bdry-progress div div').count()) >= 3, 'segments on the playlist page progress bar');
+    assert(true, 'the playlist player draws the segments on its progress bar');
+    await list.close();
 
     const dash = await ctx.newPage();
     await dash.goto(`chrome-extension://${extId}/dashboard.html`);

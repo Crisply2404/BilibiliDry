@@ -132,7 +132,7 @@ flowchart TB
 | Service worker 空闲约 30 秒会被杀，长任务跟着中断 | 任务进行中每 20 秒调一次扩展 API 续命；每出一个片段就存一次；worker 重启时把“运行中”的任务标成“已中断”，点“继续”接着跑 |
 | B 站是 SPA，切视频、切分 P 时页面不刷新 | 轮询 URL；用 `bvid_cid` 作为视频主键，分 P 不会串数据；播放器被重建时重新挂载播放器层 |
 | B 站视频页是 Vue 2 服务端渲染，前端接管（hydration）完成前 `#app` 带着 `data-server-rendered` | 这个属性消失前不往页面里插任何东西：接管前插进右栏的节点会让 B 站自己的脚本抛出 `HierarchyRequestError`，页面一部分逻辑接不上，网页全屏就会失效。content script 在页面结构解析完（`document_end`）就注入，接管一完成卡片马上出现，不用等页面里的图片和脚本全部加载完 |
-| B 站有带语言前缀的视频页（`/zh-Hans/video/…`、`/en/video/…`） | content script 的匹配规则和后台查找标签页时都带上前缀的写法 |
+| B 站播放视频的页面有几种地址：视频页（也有带语言前缀的 `/zh-Hans/video/…`、`/en/video/…`），以及稍后再看、收藏夹、合集用的播放列表页（`/list/watchlater?bvid=…`、`/list/ml…?bvid=…`），播放列表页的右栏是 `.playlist-container--right` | 这几种地址写在一个列表里（`PLAYER_PAGES`），content script 的匹配规则和后台查找标签页共用；播放列表页从 `?bvid=` 读当前视频，卡片同样插在弹幕列表上面 |
 | 页面 CSS 互相污染 | 播放器层和右栏卡片各在一个 Shadow DOM 里，样式用 `?inline` 注入；进度条标注只用内联样式 |
 | 模型服务地址由用户填，不能预先写死权限 | `optional_host_permissions`，在设置页点“保存”时只申请那一个域名 |
 | 开发时 `.env.local` 的 Key 会被内联进产物 | 发布打包和在线演示都从空目录读 env，构建后扫描产物，发现疑似 Key 就拒绝 |
@@ -143,7 +143,7 @@ flowchart TB
 - `npm test`：56 个单元测试，覆盖 WBI 签名、字幕来源选择和校验、整片分析（流式解析、片段修正、分窗口、断点续跑）、问答和引用核对、知识库 Agent（工具循环、思考内容回传、步数上限）、LLM 客户端（重试、降级、流式、DeepSeek 参数、费用）、检索、自动跳过、Markdown 和 SRT 导出、视频页地址解析。
 - `npm run eval`：不需要 Key 的检索评测，CI 每次都跑。
 - `npm run eval:real`：真实视频上的对比评测（见 [EVAL.md](EVAL.md)）。
-- `npm run e2e`：在真实 Chromium 里加载构建好的扩展。B 站页面模仿播放器结构、接口用 fixture、模型用本地模拟服务，走完“右栏卡片里的 B 站总结 → 整片分析 → 进度条标注 → 跳过 → 问答（打字不触发 B 站快捷键）→ 工具栏开关 → 网页全屏时的抽屉 → 知识库 → 工作台 → 导出笔记和字幕”。
+- `npm run e2e`：在真实 Chromium 里加载构建好的扩展。B 站页面模仿播放器结构、接口用 fixture、模型用本地模拟服务，走完“右栏卡片里的 B 站总结 → 整片分析 → 进度条标注 → 跳过 → 问答（打字不触发 B 站快捷键）→ 工具栏开关 → 网页全屏时的抽屉 → 知识库 → 稍后再看的播放列表页 → 工作台 → 导出笔记和字幕”。
 - `npm run e2e:demo`：测在线演示（见下一节）。
 
 ## 10. 在线演示

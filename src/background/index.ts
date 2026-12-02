@@ -1,4 +1,4 @@
-import { readLocation } from '../content/page';
+import { PLAYER_PAGES, readLocation } from '../content/page';
 import { toMarkdown } from '../core/export/markdown';
 import { toSrt } from '../core/export/srt';
 import { redact } from '../core/llm/openaiCompat';
@@ -42,8 +42,8 @@ async function videoBundle(videoId: string): Promise<VideoBundle> {
 }
 
 async function seek(bvid: string, page: number, time: number): Promise<void> {
-  const tabs = await chrome.tabs.query({ url: [`https://www.bilibili.com/video/${bvid}*`, `https://www.bilibili.com/*/video/${bvid}*`] });
-  const tab = tabs.find((t) => (Number(new URL(t.url ?? 'https://x').searchParams.get('p') ?? '1') || 1) === page) ?? tabs[0];
+  const tabs = (await chrome.tabs.query({ url: PLAYER_PAGES })).filter((t) => readLocation(t.url ?? 'https://x')?.bvid === bvid);
+  const tab = tabs.find((t) => readLocation(t.url!)?.page === page) ?? tabs[0];
   if (tab?.id !== undefined) {
     await chrome.tabs.sendMessage(tab.id, { type: 'SEEK_TO', time } satisfies TabCommand).catch(() => undefined);
     await chrome.tabs.update(tab.id, { active: true });

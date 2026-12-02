@@ -109,4 +109,13 @@ describe('video page URLs', () => {
     expect(readLocation('https://www.bilibili.com/en/video/BV1ZKxC6EE5k/')).toEqual({ bvid: 'BV1ZKxC6EE5k', page: 1 });
     expect(readLocation('https://www.bilibili.com/')).toBeNull();
   });
+
+  it('reads the current video of the playlist player (watch later, favourites, collections)', () => {
+    expect(readLocation('https://www.bilibili.com/list/watchlater?oid=117193366964014&bvid=BV1httT6LEfy')).toEqual({ bvid: 'BV1httT6LEfy', page: 1 });
+    expect(readLocation('https://www.bilibili.com/list/ml1234567?bvid=BV1ZKxC6EE5k&p=3')).toEqual({ bvid: 'BV1ZKxC6EE5k', page: 3 });
+    expect(readLocation('https://www.bilibili.com/list/4029133?bvid=BV1httT6LEfy')).toEqual({ bvid: 'BV1httT6LEfy', page: 1 });
+    expect(readLocation('https://www.bilibili.com/list/watchlater')).toBeNull();
+    expect(readLocation('https://www.bilibili.com/list/watchlater?bvid=nope')).toBeNull();
+    expect(readLocation('https://www.bilibili.com/account/history?bvid=BV1httT6LEfy')).toBeNull();
+  });
 });
