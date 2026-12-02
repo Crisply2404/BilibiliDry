@@ -8,6 +8,7 @@ import { getCaptions, getChat, getSegments, getVideo, listVideos, putChat, putTr
 import { holdKeepAlive } from './hub';
 import { searchLibrary } from './library';
 import { clientFor } from './llm';
+import { recordTrace } from './spend';
 
 function libraryEnv(settings: Settings): LibraryEnv {
   return {
@@ -61,11 +62,12 @@ export function attachChatPort(port: chrome.runtime.Port): void {
     const userTurn: ChatTurnRecord = { role: 'user', content: msg.question, at: Date.now() };
     const tools: NonNullable<ChatTurnRecord['tools']> = [];
     const history = turns.filter((t) => !t.error).map((t) => ({ role: t.role, content: t.content }));
+    let tracer: Tracer | null = null;
     try {
       const settings = await loadSettings();
       const isLibrary = msg.key === 'library';
       const video = isLibrary ? null : await getVideo(msg.key);
-      const tracer = new Tracer({ kind: 'chat', videoId: video?.videoId ?? 'library', title: msg.question.slice(0, 60) });
+      tracer = new Tracer({ kind: 'chat', videoId: video?.videoId ?? 'library', title: msg.question.slice(0, 60) });
       const llm = tracedClient(clientFor(settings), tracer);
       let answer: string;
       let citations: ChatTurnRecord['citations'];
@@ -111,6 +113,8 @@ export function attachChatPort(port: chrome.runtime.Port): void {
       post({ type: 'ERROR', error });
       post({ type: 'SAVED', turns: next });
     } finally {
+      // 答完、出错、被打断，已经发生的模型调用都算进花费
+      if (tracer) await recordTrace(tracer.trace);
       release();
     }
   });

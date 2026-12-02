@@ -3,7 +3,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { findPreset, originPattern, PROVIDER_PRESETS } from '../core/llm/presets';
 import { WATER_REASON_LABEL, WATER_REASONS } from '../core/types';
 import { APP_VERSION, feedbackUrl } from '../shared/feedback';
-import { send } from '../shared/protocol';
+import { send, type SpendDay, type SpendSummary } from '../shared/protocol';
 import type { Settings } from '../shared/settings';
 import { cx } from '../ui/components';
 import { useSettings } from '../ui/hooks';
@@ -40,6 +40,31 @@ async function requestOrigin(baseUrl: string): Promise<boolean> {
   return chrome.permissions.request({ origins: [origin] });
 }
 
+const usd = (v: number) => `$${v < 0.01 && v > 0 ? v.toFixed(4) : v.toFixed(2)}`;
+
+/** 今天和本月在模型上花了多少钱；只有知道价格的模型能算出钱数 */
+function SpendView({ spend, limit }: { spend: SpendSummary; limit: number }) {
+  const line = (label: string, d: SpendDay) => (
+    <li>
+      {label}：<b className="text-slate-800">{usd(d.usd)}</b>，调用模型 {d.pricedCalls + d.unpricedCalls} 次
+      {d.unpricedCalls > 0 && <span className="text-slate-400">（其中 {d.unpricedCalls} 次用的模型不知道价格，没算进钱数）</span>}
+    </li>
+  );
+  return (
+    <section className="card space-y-2 p-5">
+      <h2 className="text-[15px] font-semibold">花了多少钱</h2>
+      <ul className="space-y-1 text-[13px] text-slate-600">
+        {line('今天', spend.today)}
+        {line('本月', spend.month)}
+        <li>
+          今天自动分析了 {spend.today.autoAnalyses} 个视频，每天上限 {limit} 个
+        </li>
+      </ul>
+      <p className="text-[12px] text-slate-400">钱数按 DeepSeek 公布的价格估算（高峰时段按两倍算），实际以服务商后台的账单为准。</p>
+    </section>
+  );
+}
+
 /** 第一次安装时打开设置页会带上 ?welcome=1：先告诉用户卡片在哪、不配 Key 能用什么。 */
 function Welcome() {
   return (
@@ -74,8 +99,10 @@ export function Options() {
   useEffect(() => {
     if (saved && !draft) setDraft(saved);
   }, [saved, draft]);
+  const [spend, setSpend] = useState<SpendSummary | null>(null);
   useEffect(() => {
     send<typeof stats>({ type: 'GET_STATS' }).then(setStats).catch(() => undefined);
+    void send<SpendSummary>({ type: 'GET_SPEND' }).then(setSpend);
   }, []);
 
   if (!draft) return <div className="p-10 text-slate-400">加载中…</div>;
@@ -196,6 +223,21 @@ export function Options() {
       <section className="card space-y-4 p-5">
         <h2 className="text-[15px] font-semibold">观看体验</h2>
         <Toggle checked={draft.autoAnalyze} onChange={(v) => set({ autoAnalyze: v })} label="播放后自动分析" hint="没分析过的视频播放满 10 秒就开始分析，只点开看一眼的不会花钱。一个十几分钟的视频约一分多钱；关闭后在卡片里手动点“分析这个视频”" />
+        {draft.autoAnalyze && (
+          <label className="flex items-center gap-2 pl-12 text-[13px] text-slate-700">
+            每天最多自动分析
+            <input
+              className="input !w-20 !py-1 text-center"
+              type="number"
+              min={1}
+              max={1000}
+              value={draft.autoAnalyzeDailyLimit}
+              onChange={(e) => set({ autoAnalyzeDailyLimit: Math.min(1000, Math.max(1, Math.floor(Number(e.target.value) || 1))) })}
+            />
+            个视频
+            <span className="text-[12px] text-slate-400">到了就不再自动开始，手动点“分析这个视频”不受影响</span>
+          </label>
+        )}
         <Toggle checked={draft.autoSkip} onChange={(v) => set({ autoSkip: v })} label="自动跳过注水" hint="播放到下面勾选的类型时自动跳过，屏幕底部会出现“撤销”" />
         <div className="flex flex-wrap gap-2 pl-12">
           {WATER_REASONS.map((r) => {
@@ -209,6 +251,8 @@ export function Options() {
         </div>
         <Toggle checked={draft.showOnProgress} onChange={(v) => set({ showOnProgress: v })} label="在 B 站进度条上标出干货和注水" hint="没分析过的视频会标出 B 站 AI 总结的章节位置" />
       </section>
+
+      {spend && <SpendView spend={spend} limit={saved?.autoAnalyzeDailyLimit ?? draft.autoAnalyzeDailyLimit} />}
 
       <section className="card space-y-4 p-5">
         <h2 className="text-[15px] font-semibold">高级</h2>

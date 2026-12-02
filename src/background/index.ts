@@ -3,7 +3,7 @@ import { toMarkdown } from '../core/export/markdown';
 import { toSrt } from '../core/export/srt';
 import { redact } from '../core/llm/openaiCompat';
 import { correctSegment, segmentStats } from '../core/playback';
-import type { Request, Response, TabCommand, VideoBundle } from '../shared/protocol';
+import type { AutoAnalyzeResult, Request, Response, TabCommand, VideoBundle } from '../shared/protocol';
 import { loadSettings, normalizeSettings, saveSettings } from '../shared/settings';
 import { ensureCaptions, ensureVideo } from './bilibili';
 import { attachChatPort } from './chat';
@@ -12,6 +12,7 @@ import { attachEventsPort, publish } from './hub';
 import { cancelJob, recoverInterruptedJobs, startJob } from './jobs';
 import { invalidate, searchLibrary, searchVideo, toResultItems } from './library';
 import { testConnection } from './llm';
+import { spendSummary, takeAutoAnalysis } from './spend';
 
 void recoverInterruptedJobs();
 
@@ -75,6 +76,13 @@ async function handle(req: Request): Promise<unknown> {
       return videoBundle(req.videoId);
     case 'ANALYZE':
       return startJob(req);
+    case 'AUTO_ANALYZE': {
+      const { autoAnalyzeDailyLimit: limit } = await loadSettings();
+      if (!(await takeAutoAnalysis(limit))) return { limit } satisfies AutoAnalyzeResult;
+      return { job: await startJob(req) } satisfies AutoAnalyzeResult;
+    }
+    case 'GET_SPEND':
+      return spendSummary();
     case 'CANCEL':
       return cancelJob(req.videoId);
     case 'LIST_LIBRARY': {

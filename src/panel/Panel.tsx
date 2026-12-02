@@ -22,6 +22,8 @@ export interface PanelProps {
   traces: Trace[];
   settings: Settings | null;
   resolveError: string | null;
+  /** 今天自动分析的视频数到了这个上限，这个视频没有自动分析 */
+  autoLimit?: number | null;
   /** Playhead, for "现在这里在说什么？" and the current-segment marker. */
   time: number;
   onSeek: SeekTo;
@@ -182,9 +184,16 @@ export function Panel(props: PanelProps) {
             </button>
           </div>
         ) : segments.length === 0 && !running ? (
-          <button className="btn-primary w-full justify-center" disabled={busy || !videoId} onClick={() => void analyze()}>
-            {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Play className="h-4 w-4" />} 分析这个视频
-          </button>
+          <>
+            {props.autoLimit && !job && (
+              <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[12px] leading-relaxed text-amber-800">
+                今天已经自动分析了 {props.autoLimit} 个视频，到了设置里的每天上限，这个视频没有自动分析。要分析请点下面的按钮。
+              </div>
+            )}
+            <button className="btn-primary w-full justify-center" disabled={busy || !videoId} onClick={() => void analyze()}>
+              {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Play className="h-4 w-4" />} 分析这个视频
+            </button>
+          </>
         ) : null}
         <JobBar job={job} onResume={() => void analyze()} onCancel={() => videoId && void send({ type: 'CANCEL', videoId })} onRetryFresh={() => void analyze(true)} feedbackHref={job?.error ? feedbackUrl({ bvid, page: video?.page, error: job.error }) : undefined} />
       </div>

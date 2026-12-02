@@ -152,7 +152,10 @@ async function main() {
     await ext.waitForSelector('text=模型服务');
     const feedback = await ext.locator('a', { hasText: '反馈问题' }).getAttribute('href');
     assert(feedback?.includes('/issues/new?template=bug.yml&version='), `the settings page links to the bug template with the version (${feedback})`);
-    await ext.evaluate((baseUrl) => chrome.storage.local.set({ 'settings.v1': { provider: 'custom', baseUrl, apiKey: 'test-key', model: 'mock', reasoning: 'off', developerMode: true, showOnProgress: true } }), mock.baseUrl);
+    await ext.evaluate((baseUrl) => chrome.storage.local.set({ 'settings.v1': { provider: 'custom', baseUrl, apiKey: 'test-key', model: 'mock', reasoning: 'off', developerMode: true, showOnProgress: true, autoAnalyzeDailyLimit: 30 } }), mock.baseUrl);
+    // 先当作今天已经自动分析了 30 个视频，到了每天上限
+    const today = new Date().toLocaleDateString('sv');
+    await ext.evaluate((day) => chrome.storage.local.set({ 'spend.v1': { [day]: { usd: 0, pricedCalls: 0, unpricedCalls: 0, promptTokens: 0, completionTokens: 0, autoAnalyses: 30 } } }), today);
 
     const page = await ctx.newPage();
     const pageErrors: string[] = [];
@@ -172,6 +175,14 @@ async function main() {
     const [cardBox, playerBox] = await Promise.all([panel.boundingBox(), page.locator('.bpx-player-container').boundingBox()]);
     assert(cardBox && playerBox && Math.abs(cardBox.y - playerBox.y) <= 2 && Math.abs(cardBox.height - playerBox.height) <= 2, 'the card is level with the player and as tall');
     assert(await markShown(panel.locator('header img')), 'the card header shows the pixel towel mark');
+
+    // 今天自动分析的次数到了上限：播放满 10 秒也不自动分析，卡片里说明原因，手动按钮还在
+    await page.evaluate(() => void document.querySelector('video')!.play());
+    await panel.locator('text=到了设置里的每天上限').waitFor({ timeout: 20000 });
+    assert(mock.calls.filter((c) => c === 'analysis').length === 0 && (await panel.locator('button', { hasText: '分析这个视频' }).count()) === 1, 'at the daily limit, playback does not start an analysis and the card says why');
+    await ext.evaluate(() => chrome.storage.local.remove('spend.v1'));
+    await page.reload();
+    await panel.locator('h4', { hasText: 'B 站 AI 总结' }).waitFor({ timeout: 15000 });
 
     // 自动分析：播放不满 10 秒不分析，播放满 10 秒后自动开始。
     await page.evaluate(() => void document.querySelector('video')!.play());
@@ -257,6 +268,11 @@ async function main() {
     await waitFor(list, async () => (await list.locator('.bpx-player-container .bdry-progress div div').count()) >= 3, 'segments on the playlist page progress bar');
     assert(true, 'the playlist player draws the segments on its progress bar');
     await list.close();
+
+    await ext.reload();
+    await ext.waitForSelector('text=花了多少钱');
+    const spendText = await ext.locator('section', { hasText: '花了多少钱' }).innerText();
+    assert(spendText.includes('今天自动分析了 1 个视频，每天上限 30 个') && /今天：\$0\.00，调用模型 [3-9] 次（其中 [3-9] 次用的模型不知道价格/.test(spendText), `the settings page counts today's model calls and automatic analyses (${spendText.replace(/\n/g, ' | ')})`);
 
     const dash = await ctx.newPage();
     await dash.goto(`chrome-extension://${extId}/dashboard.html`);

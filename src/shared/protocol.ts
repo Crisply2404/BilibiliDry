@@ -75,6 +75,24 @@ export interface ChatTurnRecord {
 /** Chat threads are kept per video, plus one for the whole library. */
 export type ChatKey = string | 'library';
 
+/** 一天里的模型花费。`usd` 只算知道价格的模型，其余调用记在 `unpricedCalls` */
+export interface SpendDay {
+  usd: number;
+  pricedCalls: number;
+  unpricedCalls: number;
+  promptTokens: number;
+  completionTokens: number;
+  autoAnalyses: number;
+}
+
+export interface SpendSummary {
+  today: SpendDay;
+  month: SpendDay;
+}
+
+/** 自动分析：开始了就返回任务；今天的次数到了上限就返回上限，不开始 */
+export type AutoAnalyzeResult = { job: JobState } | { limit: number };
+
 export type Request =
   | { type: 'GET_SETTINGS' }
   | { type: 'SAVE_SETTINGS'; patch: Partial<Settings> }
@@ -82,6 +100,8 @@ export type Request =
   | { type: 'RESOLVE_VIDEO'; bvid: string; page: number }
   | { type: 'GET_VIDEO'; videoId: string }
   | { type: 'ANALYZE'; bvid: string; page: number; fresh?: boolean }
+  | { type: 'AUTO_ANALYZE'; bvid: string; page: number }
+  | { type: 'GET_SPEND' }
   | { type: 'CANCEL'; videoId: string }
   | { type: 'LIST_LIBRARY'; query?: string }
   | { type: 'DELETE_VIDEO'; videoId: string }

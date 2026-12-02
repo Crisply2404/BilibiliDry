@@ -9,6 +9,7 @@ import { getJob, getSegments, getVideo, listJobs, putDigest, putJob, putSegments
 import { holdKeepAlive, publish } from './hub';
 import { ensureVectors, invalidate } from './library';
 import { charBudget, clientFor } from './llm';
+import { recordTrace } from './spend';
 
 const running = new Map<string, AbortController>();
 
@@ -141,6 +142,7 @@ async function runJob(video: VideoRecord, job: JobRecord, settings: Settings, si
   } finally {
     tracer.finish();
     saveTrace.flush();
+    await recordTrace(tracer.trace);
     release();
   }
 }

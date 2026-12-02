@@ -12,6 +12,8 @@ export interface Settings {
   /** Empty = keyword search only in the library. */
   embeddingModel: string;
   autoAnalyze: boolean;
+  /** 一天里最多自动分析几个视频；到了就不再自动分析，手动点“分析这个视频”不受限制。 */
+  autoAnalyzeDailyLimit: number;
   autoSkip: boolean;
   skipReasons: WaterReason[];
   /** Draw dry/filler segments on Bilibili's progress bar. */
@@ -27,6 +29,7 @@ export const DEFAULT_SETTINGS: Settings = {
   reasoning: 'off',
   embeddingModel: '',
   autoAnalyze: true,
+  autoAnalyzeDailyLimit: 30,
   autoSkip: false,
   skipReasons: ['ad', 'smalltalk', 'repeat'],
   showOnProgress: true,
@@ -73,6 +76,7 @@ export function normalizeSettings(raw: Partial<Settings> | undefined): Settings 
     reasoning: REASONING.includes(merged.reasoning) ? merged.reasoning : DEFAULT_SETTINGS.reasoning,
     embeddingModel: String(merged.embeddingModel ?? '').trim(),
     autoAnalyze: Boolean(merged.autoAnalyze),
+    autoAnalyzeDailyLimit: Math.min(1000, Math.max(1, Math.floor(Number(merged.autoAnalyzeDailyLimit) || DEFAULT_SETTINGS.autoAnalyzeDailyLimit))),
     autoSkip: Boolean(merged.autoSkip),
     skipReasons: (merged.skipReasons ?? []).filter((r): r is WaterReason => (WATER_REASONS as readonly string[]).includes(r)),
     showOnProgress: merged.showOnProgress !== false,

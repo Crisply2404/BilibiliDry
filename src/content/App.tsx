@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Panel } from '../panel/Panel';
-import { send, type TabCommand, type VideoBundle } from '../shared/protocol';
+import { send, type AutoAnalyzeResult, type TabCommand, type VideoBundle } from '../shared/protocol';
 import { isConfigured, type Settings } from '../shared/settings';
 import { useSettings, useVideo } from '../ui/hooks';
 import { cardHost, playerHost, useHosts } from './hosts';
@@ -14,17 +14,20 @@ const AUTO_ANALYZE_AFTER_SEC = 10;
 
 /**
  * 设置里打开“自动分析”且配好模型时，从没分析过的视频播放满 10 秒后自动开始分析。
- * 分析过、正在分析、或者用户停止过的视频都不会自动再跑。
+ * 分析过、正在分析、或者用户停止过的视频都不会自动再跑。今天自动分析的视频数到了设置的上限，
+ * 就不再自动开始，返回上限给卡片说明。
  */
-function useAutoAnalyze({ videoId, bundle, settings, time, paused, setBundle }: { videoId: string | null; bundle: VideoBundle | null; settings: Settings | null; time: number; paused: boolean; setBundle: (fn: (b: VideoBundle | null) => VideoBundle | null) => void }) {
+function useAutoAnalyze({ videoId, bundle, settings, time, paused, setBundle }: { videoId: string | null; bundle: VideoBundle | null; settings: Settings | null; time: number; paused: boolean; setBundle: (fn: (b: VideoBundle | null) => VideoBundle | null) => void }): number | null {
   const played = useRef(0);
   const last = useRef<number | null>(null);
   const started = useRef(false);
+  const [limited, setLimited] = useState<number | null>(null);
 
   useEffect(() => {
     played.current = 0;
     last.current = null;
     started.current = false;
+    setLimited(null);
   }, [videoId]);
 
   useEffect(() => {
@@ -40,8 +43,13 @@ function useAutoAnalyze({ videoId, bundle, settings, time, paused, setBundle }: 
   useEffect(() => {
     if (!eligible || started.current || played.current < AUTO_ANALYZE_AFTER_SEC || !video) return;
     started.current = true;
-    void send<NonNullable<VideoBundle['job']>>({ type: 'ANALYZE', bvid: video.bvid, page: video.page }).then((job) => setBundle((b) => (b ? { ...b, job } : b)));
+    void send<AutoAnalyzeResult>({ type: 'AUTO_ANALYZE', bvid: video.bvid, page: video.page }).then((r) => {
+      if ('limit' in r) setLimited(r.limit);
+      else setBundle((b) => (b ? { ...b, job: r.job } : b));
+    });
   }, [eligible, time, video, setBundle]);
+
+  return limited;
 }
 
 /**
@@ -81,7 +89,7 @@ export function App() {
       .catch((err) => setResolveError(String((err as Error).message ?? err)));
   }, [loc?.bvid, loc?.page]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  useAutoAnalyze({ videoId, bundle, settings, time, paused, setBundle });
+  const autoLimit = useAutoAnalyze({ videoId, bundle, settings, time, paused, setBundle });
 
   // Leaving drawer mode (back to normal) closes the drawer; the card takes over.
   useEffect(() => {
@@ -139,6 +147,7 @@ export function App() {
       traces={traces}
       settings={settings}
       resolveError={resolveError}
+      autoLimit={autoLimit}
       time={time}
       onSeek={seekAny}
       variant={variant}
