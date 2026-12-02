@@ -1,0 +1,17 @@
+name: 想要的功能
+description: 希望它多做点什么，或者哪里用着不顺手
+title: "[想法] "
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: 想要什么
+      description: 在什么情况下、想让它帮你做什么
+    validations:
+      required: true
+  - type: textarea
+    id: now
+    attributes:
+      label: 现在是怎么做的
+      description: 现在没有这个功能时，你是怎么凑合的

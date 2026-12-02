@@ -150,6 +150,8 @@ async function main() {
     const ext = await ctx.newPage();
     await ext.goto(optionsUrl);
     await ext.waitForSelector('text=模型服务');
+    const feedback = await ext.locator('a', { hasText: '反馈问题' }).getAttribute('href');
+    assert(feedback?.includes('/issues/new?template=bug.yml&version='), `the settings page links to the bug template with the version (${feedback})`);
     await ext.evaluate((baseUrl) => chrome.storage.local.set({ 'settings.v1': { provider: 'custom', baseUrl, apiKey: 'test-key', model: 'mock', reasoning: 'off', developerMode: true, showOnProgress: true } }), mock.baseUrl);
 
     const page = await ctx.newPage();

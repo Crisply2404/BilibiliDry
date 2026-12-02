@@ -4,9 +4,10 @@ import type { Trace } from '../core/trace/tracer';
 import { segmentStats } from '../core/playback';
 import { formatTime } from '../core/transcript/captions';
 import type { CaptionLine, Segment } from '../core/types';
+import { feedbackUrl } from '../shared/feedback';
 import { send, type SearchResultItem, type VideoBundle } from '../shared/protocol';
 import { isConfigured, type Settings } from '../shared/settings';
-import { BrandMark, ChatThread, cx, DigestView, Empty, JobBar, OfficialSummaryView, SearchResults, SegmentList, TraceList, type LineTime } from '../ui/components';
+import { BrandMark, ChatThread, cx, DigestView, Empty, FeedbackLink, JobBar, OfficialSummaryView, SearchResults, SegmentList, TraceList, type LineTime } from '../ui/components';
 import { downloadText } from '../ui/download';
 import { useChat } from '../ui/hooks';
 
@@ -165,7 +166,14 @@ export function Panel(props: PanelProps) {
       {header}
 
       <div className="space-y-2 px-3 pt-2.5 empty:hidden">
-        {shownError && <div className="rounded-lg bg-red-50 px-3 py-2 text-[12px] text-red-600">{shownError}</div>}
+        {shownError && (
+          <div className="rounded-lg bg-red-50 px-3 py-2 text-[12px] text-red-600">
+            {shownError}
+            <span className="ml-2">
+              <FeedbackLink href={feedbackUrl({ bvid, page: video?.page, error: shownError })} />
+            </span>
+          </div>
+        )}
         {!configured ? (
           <div className="rounded-lg border border-bili-blue/20 bg-bili-blue/5 px-3 py-2 text-[12px] leading-relaxed text-slate-600">
             B 站自己的 AI 总结不用配置就能看。配置一个模型（推荐 DeepSeek，一个视频约一两分钱）后，还能标出哪里是注水、一键跳过，并向视频提问。
@@ -178,7 +186,7 @@ export function Panel(props: PanelProps) {
             {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Play className="h-4 w-4" />} 分析这个视频
           </button>
         ) : null}
-        <JobBar job={job} onResume={() => void analyze()} onCancel={() => videoId && void send({ type: 'CANCEL', videoId })} onRetryFresh={() => void analyze(true)} />
+        <JobBar job={job} onResume={() => void analyze()} onCancel={() => videoId && void send({ type: 'CANCEL', videoId })} onRetryFresh={() => void analyze(true)} feedbackHref={job?.error ? feedbackUrl({ bvid, page: video?.page, error: job.error }) : undefined} />
       </div>
 
       <nav className="flex shrink-0 items-center gap-0.5 border-b border-slate-100 px-2">

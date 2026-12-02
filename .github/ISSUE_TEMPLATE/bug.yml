@@ -1,0 +1,52 @@
+name: 问题反馈
+description: 卡片没出现、分析失败、跳错了、标错了，或者别的不对劲的地方
+title: "[问题] "
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        谢谢反馈。请不要贴出你的 API Key 和 B 站 cookie。
+  - type: input
+    id: version
+    attributes:
+      label: 扩展版本
+      description: 在扩展的设置页最上面能看到；从扩展里点“反馈”打开时已经填好
+      placeholder: 例如 2.1.0
+    validations:
+      required: true
+  - type: input
+    id: page
+    attributes:
+      label: 视频地址
+      description: 出问题的 B 站视频链接
+      placeholder: https://www.bilibili.com/video/BV...
+  - type: textarea
+    id: what
+    attributes:
+      label: 看到了什么
+      description: 出了什么问题，卡片里有没有报错，报错原文是什么
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: 本来应该怎样
+  - type: dropdown
+    id: browser
+    attributes:
+      label: 浏览器
+      options:
+        - Chrome
+        - Edge
+        - 其他基于 Chromium 的浏览器
+  - type: input
+    id: provider
+    attributes:
+      label: 用的模型服务和模型
+      placeholder: 例如 DeepSeek，deepseek-flash
+  - type: textarea
+    id: screenshot
+    attributes:
+      label: 截图
+      description: 可以直接把截图拖进来

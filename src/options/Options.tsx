@@ -2,6 +2,7 @@ import { CheckCircle2, ExternalLink, Eye, EyeOff, KeyRound, Loader2, ShieldCheck
 import { useEffect, useState, type ReactNode } from 'react';
 import { findPreset, originPattern, PROVIDER_PRESETS } from '../core/llm/presets';
 import { WATER_REASON_LABEL, WATER_REASONS } from '../core/types';
+import { APP_VERSION, feedbackUrl } from '../shared/feedback';
 import { send } from '../shared/protocol';
 import type { Settings } from '../shared/settings';
 import { cx } from '../ui/components';
@@ -109,6 +110,12 @@ export function Options() {
             Bilibili<span className="text-bili-pink">Dry</span> 设置
           </h1>
           <p className="mt-1 text-[13px] text-slate-500">B 站自己的 AI 总结不用配置就能看；配置一个模型后，还能标出注水、一键跳过、向视频和整个知识库提问。</p>
+          <p className="mt-1 text-[12px] text-slate-400">
+            版本 {APP_VERSION}
+            <a className="ml-3 text-bili-blue hover:underline" href={feedbackUrl()} target="_blank" rel="noreferrer">
+              反馈问题
+            </a>
+          </p>
         </div>
         <button className="btn-outline" onClick={() => void send({ type: 'OPEN_DASHBOARD' })}>
           打开知识库

@@ -100,7 +100,16 @@ export function Heatmap({
   );
 }
 
-export function JobBar({ job, onResume, onCancel, onRetryFresh }: { job: JobState | null; onResume: () => void; onCancel: () => void; onRetryFresh?: () => void }) {
+/** 出错的地方旁边的“反馈这个问题”，打开 GitHub 上预先填好的问题模板 */
+export function FeedbackLink({ href }: { href: string }) {
+  return (
+    <a className="whitespace-nowrap text-bili-blue hover:underline" href={href} target="_blank" rel="noreferrer">
+      反馈这个问题
+    </a>
+  );
+}
+
+export function JobBar({ job, onResume, onCancel, onRetryFresh, feedbackHref }: { job: JobState | null; onResume: () => void; onCancel: () => void; onRetryFresh?: () => void; feedbackHref?: string }) {
   if (!job || job.status === 'done') return null;
   const active = ['queued', 'fetching', 'running'].includes(job.status);
   const pct = job.linesTotal ? Math.round((job.linesDone / job.linesTotal) * 100) : 0;
@@ -133,7 +142,16 @@ export function JobBar({ job, onResume, onCancel, onRetryFresh }: { job: JobStat
           <div className="h-full bg-bili-pink transition-all" style={{ width: `${pct}%` }} />
         </div>
       )}
-      {job.error && <div className="mt-1 break-all text-[11px] text-red-600">{job.error}</div>}
+      {job.error && (
+        <div className="mt-1 break-all text-[11px] text-red-600">
+          {job.error}
+          {feedbackHref && (
+            <span className="ml-2">
+              <FeedbackLink href={feedbackHref} />
+            </span>
+          )}
+        </div>
+      )}
     </div>
   );
 }
