@@ -19,6 +19,7 @@
     "demo": "vite --config vite.demo.config.ts",
     "demo:build": "vite build --config vite.demo.config.ts && node scripts/scan-secrets.mjs dist-demo",
     "e2e:demo": "tsx e2e/demo.ts",
+    "e2e:live": "vite build --mode release --outDir dist-live --emptyOutDir && tsx e2e/live.ts",
     "icon": "tsx scripts/icon/icon.ts ."
   },
   "dependencies": {

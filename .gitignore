@@ -1,6 +1,7 @@
 node_modules
 dist
 dist-demo
+dist-live
 release
 *.log
 .DS_Store

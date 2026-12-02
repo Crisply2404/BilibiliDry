@@ -90,6 +90,7 @@ cp .env.example .env.local   # 填上自己的 Key，开发构建会预填到设
 npm run dev                  # 热更新开发；Chrome 加载 dist/
 npm run check                # 类型检查 + 单元测试 + 离线检索评测
 npm run build && npm run e2e # 在真实 Chromium 里跑端到端测试（可用 PW_CHROMIUM 指定浏览器）
+npm run e2e:live             # 在真实的 B 站视频页和播放列表页上检查扩展挂载的每个位置（不登录、不用 Key）
 npm run eval:real            # 真实视频对比评测（需要 Key 和本地字幕数据，见 eval/real/README.md）
 npm run package              # 发布构建并打包 release/bilibilidry-v*.zip（不读 .env.local，还会扫描疑似 Key）
 npm run demo                 # 本地跑在线演示；npm run demo:build && npm run e2e:demo 构建并测试
