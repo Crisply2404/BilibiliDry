@@ -1,16 +1,16 @@
 /**
- * The pages that play a video: the video page (also under a language prefix, /zh-Hans/video/…) and
- * the playlist player, which plays watch-later, favourites and collections (/list/watchlater,
- * /list/ml…, /list/<mid>) with the current video in `?bvid=`.
+ * The pages that play a video: the video page and the playlist player, which plays watch-later,
+ * favourites and collections (/list/watchlater, /list/ml…, /list/<mid>) with the current video in
+ * `?bvid=`. Both also come under a language prefix (/zh-Hans/video/…, /en/list/…).
  */
-export const PLAYER_PAGES = ['https://www.bilibili.com/video/*', 'https://www.bilibili.com/*/video/*', 'https://www.bilibili.com/list/*'];
+export const PLAYER_PAGES = ['https://www.bilibili.com/video/*', 'https://www.bilibili.com/*/video/*', 'https://www.bilibili.com/list/*', 'https://www.bilibili.com/*/list/*'];
 
 const BVID = /^BV[0-9A-Za-z]{10}$/;
 
 /** Read the current video identity from the URL; Bilibili is an SPA, so this is polled. */
 export function readLocation(href = location.href): { bvid: string; page: number } | null {
   const url = new URL(href);
-  const bvid = url.pathname.match(/\/video\/(BV[0-9A-Za-z]{10})/)?.[1] ?? (url.pathname.startsWith('/list/') ? url.searchParams.get('bvid') : null);
+  const bvid = url.pathname.match(/\/video\/(BV[0-9A-Za-z]{10})/)?.[1] ?? (/^\/([\w-]+\/)?list\//.test(url.pathname) ? url.searchParams.get('bvid') : null);
   if (!bvid || !BVID.test(bvid)) return null;
   const p = Number(url.searchParams.get('p') ?? '1');
   return { bvid, page: Number.isFinite(p) && p > 0 ? Math.floor(p) : 1 };
