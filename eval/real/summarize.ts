@@ -25,7 +25,7 @@ const md: string[] = [`# 真实视频评测：${runs.length} 次运行汇总`, '
 
 const analysisMethods = [...new Set(runs.flatMap((r) => (r.analysis ?? []).map((a: any) => a.method)))] as string[];
 if (analysisMethods.length) {
-  md.push('## 分析（每次运行先按视频平均）', '', '| 方法 | 注水 Precision | 注水 Recall | 注水 F1 | 干货被判注水 | 重点覆盖关键段 | 重点落在关键段 | 调用次数 | 成本（$） | 耗时（s） |', '|---|---|---|---|---|---|---|---|---|---|');
+  md.push('## 分析（每次运行先按视频平均）', '', '| 方法 | 注水 Precision | 注水 Recall | 注水 F1 | 干货被判注水 | 重点覆盖关键段 | 重点在关键段内 | 调用次数 | 成本（$） | 耗时（s） |', '|---|---|---|---|---|---|---|---|---|---|');
   for (const m of analysisMethods) {
     const per = runs.map((r) => (r.analysis as any[]).filter((a) => a.method === m && !a.error));
     const col = (fn: (a: any) => number, fmt: Fmt) => spread(per.filter((rs) => rs.length).map((rs) => mean(rs.map(fn))), fmt);
@@ -39,7 +39,7 @@ if (analysisMethods.length) {
 
 const qaMethods = [...new Set(runs.flatMap((r) => (r.qa ?? []).map((q: any) => q.method)))] as string[];
 if (qaMethods.length) {
-  md.push('## 问答（每次运行先按问题平均）', '', '| 方法 | 得分 | 原词提问 | 换说法提问 | 视频没讲的 | 引用落在正确段 | 至少一处引用正确 | 每问调用 | 每问成本（$） | 每问耗时（s） |', '|---|---|---|---|---|---|---|---|---|---|');
+  md.push('## 问答（每次运行先按问题平均）', '', '| 方法 | 得分 | 原词提问 | 换说法提问 | 视频没讲的 | 引用在正确段内 | 至少一处引用正确 | 每问调用 | 每问成本（$） | 每问耗时（s） |', '|---|---|---|---|---|---|---|---|---|---|');
   for (const m of qaMethods) {
     const per = runs.map((r) => (r.qa as any[]).filter((q) => q.method === m));
     const col = (fn: (rows: any[]) => number, fmt: Fmt) => spread(per.filter((rs) => rs.length).map(fn), fmt);

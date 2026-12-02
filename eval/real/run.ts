@@ -279,7 +279,7 @@ async function main() {
         `| ${m}${errors ? `（${errors} 个失败）` : ''} | ${pct(mean(rs.map((r) => r.water.precision)))} | ${pct(mean(rs.map((r) => r.water.recall)))} | ${pct(mean(rs.map((r) => r.water.f1)))} | ${pct(mean(rs.map((r) => r.water.keyAsWater)))} | ${pct(mean(rs.map((r) => r.highlights.coverage)))} | ${pct(mean(rs.map((r) => r.highlights.precision)))} | ${mean(rs.map((r) => r.totals.calls)).toFixed(1)} | ${Math.round(mean(rs.map((r) => r.totals.prompt)))} | ${Math.round(mean(rs.map((r) => r.totals.cached)))} | ${Math.round(mean(rs.map((r) => r.totals.completion)))} | ${mean(rs.map((r) => r.totals.costUsd)).toFixed(4)} | ${mean(rs.map((r) => r.totals.wallSec)).toFixed(1)} |`
       );
     }
-    md.push('', '每视频平均。注水按秒算，模糊段不计分；重点覆盖 = 人工标的关键段落里有多少被选中的重点覆盖到。', '');
+    md.push('', '每视频平均。注水按秒算，模糊段不计分；重点覆盖 = 人工标的关键段里有多少被选中的重点覆盖到。', '');
   }
 
   if (only !== 'analysis') {
@@ -298,7 +298,7 @@ async function main() {
       console.log(`qa ${m} done`);
     }
     out.qa = rows;
-    md.push('## 问答', '', '| 方法 | 得分（全部） | 原词提问 | 换说法提问 | 视频没讲的 | 引用落在正确段 | 有引用命中 | 每问调用 | 每问输入 token | 每问成本（$） | 每问耗时（s） |', '|---|---|---|---|---|---|---|---|---|---|---|');
+    md.push('## 问答', '', '| 方法 | 得分（全部） | 原词提问 | 换说法提问 | 视频没讲的 | 引用在正确段内 | 有引用命中 | 每问调用 | 每问输入 token | 每问成本（$） | 每问耗时（s） |', '|---|---|---|---|---|---|---|---|---|---|---|');
     for (const m of [...new Set(rows.map((r) => r.method))]) {
       const rs = rows.filter((r) => r.method === m);
       const by = (s: string) => mean(rs.filter((r) => r.style === s).map((r) => r.score));
@@ -311,9 +311,9 @@ async function main() {
     if (agree.length) {
       const tp = agree.filter((a: any) => a.supported && a.inGold).length;
       const flagged = agree.filter((a: any) => !a.supported);
-      md.push('', `引用核对（全文问答）：${agree.length} 处引用，${pct(agree.filter((a: any) => a.supported).length / agree.length)} 被判为有支撑；被判有支撑的引用里 ${pct(tp / Math.max(1, agree.filter((a: any) => a.supported).length))} 落在人工标的正确段；被判没支撑的 ${flagged.length} 处里 ${pct(flagged.filter((a: any) => !a.inGold).length / Math.max(1, flagged.length))} 确实不在正确段。`);
+      md.push('', `引用核对（全文问答）：${agree.length} 处引用，${pct(agree.filter((a: any) => a.supported).length / agree.length)} 被判为有支撑；被判有支撑的引用里 ${pct(tp / Math.max(1, agree.filter((a: any) => a.supported).length))} 在人工标的正确段里；被判没支撑的 ${flagged.length} 处里 ${pct(flagged.filter((a: any) => !a.inGold).length / Math.max(1, flagged.length))} 确实不在正确段。`);
     }
-    md.push('', '得分由阅卷模型按参考答案打（1 / 0.5 / 0）；“引用落在正确段”= 引用时间在人工标注的答案区间 ±10 秒内的比例。', '');
+    md.push('', '得分由阅卷模型按参考答案打（1 / 0.5 / 0）；“引用在正确段内”= 引用时间在人工标注的答案区间 ±10 秒内的比例。', '');
   }
 
   mkdirSync(path.join(ROOT, 'eval/results'), { recursive: true });
