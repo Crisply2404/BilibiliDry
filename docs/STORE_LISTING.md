@@ -48,8 +48,12 @@ B站长视频脱水：进度条标出干货和广告寒暄，一键跳过；不�
 - 这些数据不出售、不转给第三方，只发给用户自己配置的模型服务，用于完成用户要求的分析和问答。
 - 隐私政策地址：<https://github.com/Crisply2404/BilibiliDry/blob/main/PRIVACY.md>
 
+## 图片
+
+- 图标：`public/icons/`（16、32、48、128 像素），原图 `docs/brand/icon-1024.png`。
+- 宣传图：小图 `docs/brand/promo-440x280.png`，大图 `docs/brand/promo-1400x560.png`，由 `scripts/promo/promo.ts` 从 `scripts/promo/promo.html` 生成。
+
 ## 还需要准备
 
-- 商店截图（1280×800）和宣传图（440×280）：要用真实 B 站页面拍摄，需要一个可以公开展示的视频。
-- 新图标（见 `public/icons/`）。
+- 商店截图（1280×800）：要用真实 B 站页面拍摄，需要一个可以公开展示的视频。
 - Chrome 应用商店的开发者账号（一次性 5 美元）；Edge 加载项商店的 Microsoft 合作伙伴中心账号（免费）。

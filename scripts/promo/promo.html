@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<!-- 商店宣传图：?size=small 是 440×280，?size=large 是 1400×560。由 scripts/promo/promo.ts 截图生成 -->
+<style>
+  :root {
+    --sky: #EAF6FD;
+    --ink: #18191C;
+    --pink: #FB7299;
+    --pink-1: #FF8FB1;
+    --pink-2: #FFC6D8;
+    --gray: #C9CDD4;
+    --muted: #61666D;
+  }
+  * { margin: 0; box-sizing: border-box; }
+  html, body { background: var(--sky); font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif; color: var(--ink); }
+  .frame { position: relative; overflow: hidden; display: flex; align-items: center; }
+  .icon { image-rendering: pixelated; flex: none; }
+  .name { font-weight: 700; letter-spacing: -0.01em; line-height: 1; }
+  .name b { color: var(--pink); font-weight: 700; }
+  .tag { font-weight: 600; }
+  .sub { color: var(--muted); }
+  /* 示意的进度条：一格一格的方块，粉色深浅是干货，灰色是注水 */
+  .bar { display: flex; gap: 0; }
+  .bar i { display: block; height: 100%; }
+  .bar .p3 { background: var(--pink); }
+  .bar .p2 { background: var(--pink-1); }
+  .bar .p1 { background: var(--pink-2); }
+  .bar .w { background: var(--gray); }
+  .skip { display: inline-flex; align-items: center; background: rgba(24, 25, 28, 0.78); color: #fff; border-radius: 999px; font-weight: 600; white-space: nowrap; }
+  .skip em { font-style: normal; color: var(--pink-2); }
+
+  .small { width: 440px; height: 280px; padding: 0 30px; gap: 22px; }
+  .small .icon { width: 128px; height: 128px; }
+  .small .name { font-size: 34px; }
+  .small .tag { font-size: 19px; margin-top: 14px; }
+  .small .sub { font-size: 13px; margin-top: 8px; line-height: 1.6; }
+  .small .bar { height: 8px; width: 220px; margin-top: 16px; }
+
+  .large { width: 1400px; height: 560px; padding: 0 110px; gap: 70px; }
+  .large .icon { width: 288px; height: 288px; }
+  .large .name { font-size: 92px; }
+  .large .tag { font-size: 44px; margin-top: 30px; }
+  .large .sub { font-size: 26px; margin-top: 16px; }
+  .large .bar { height: 16px; width: 760px; margin-top: 44px; }
+  .large .skip { font-size: 22px; padding: 10px 20px; gap: 8px; margin-top: 22px; }
+  .small .skip { display: none; }
+</style>
+</head>
+<body>
+<div class="frame" id="frame">
+  <img class="icon" src="../../docs/brand/icon.svg" alt="">
+  <div>
+    <div class="name">Bilibili<b>Dry</b></div>
+    <div class="tag">给 B 站长视频脱水</div>
+    <div class="sub">进度条上标出广告和寒暄，一键跳过<br class="br">问视频，回答带字幕出处</div>
+    <div class="bar">
+      <i class="w" style="flex:6"></i><i class="p2" style="flex:10"></i><i class="p3" style="flex:14"></i><i class="p1" style="flex:8"></i><i class="w" style="flex:9"></i><i class="p3" style="flex:16"></i><i class="p2" style="flex:12"></i><i class="p1" style="flex:7"></i><i class="w" style="flex:5"></i>
+    </div>
+    <div class="skip">跳过广告 <em>0:45</em> ›</div>
+  </div>
+</div>
+<script>
+  const size = new URLSearchParams(location.search).get('size') === 'large' ? 'large' : 'small';
+  document.getElementById('frame').classList.add(size);
+  // 大图一行放得下两句话
+  if (size === 'large') document.querySelector('.br').replaceWith('；');
+</script>
+</body>
+</html>

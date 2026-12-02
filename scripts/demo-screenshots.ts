@@ -1,5 +1,6 @@
 /**
- * Retake the README screenshots from the built online demo (`npm run demo:build` first):
+ * Retake the README screenshots of the card from the built online demo (`npm run demo:build`
+ * first); the animation at the top of the README comes from scripts/promo/demo-gif.ts:
  *
  *   PW_CHROMIUM=/path/to/chromium npx tsx scripts/demo-screenshots.ts
  */
@@ -24,15 +25,6 @@ async function main() {
 
     await panel(page).locator('button', { hasText: '分析这个视频' }).click();
     await waitPanel(page, 'Agent = 大模型 + 循环 + 工具');
-    // Park the playhead in the sponsor read so the skip button is on screen.
-    await page.evaluate(() => {
-      const v = document.querySelector('video')!;
-      v.currentTime = 95;
-    });
-    await page.waitForFunction(() => (document.getElementById('bilibilidry-host')?.shadowRoot?.textContent ?? '').includes('跳过广告'), null, { timeout: 10000 });
-    const [player, card] = await Promise.all([page.locator('.bpx-player-container').boundingBox(), panel(page).boundingBox()]);
-    const pad = 12;
-    await page.screenshot({ path: path.join(OUT, 'player-and-panel.png'), clip: { x: player!.x - pad, y: player!.y - pad, width: card!.x + card!.width - player!.x + 2 * pad, height: Math.max(player!.height, card!.height) + 2 * pad } });
 
     await panel(page).locator('nav button', { hasText: '问答' }).click();
     await panel(page).locator('button', { hasText: '有没有提到具体的数据或例子' }).click();

@@ -12,7 +12,7 @@ B 站自己的 AI 总结不用配置就能看 · 配一个模型（推荐 DeepSe
 
 </div>
 
-![播放器里的进度条标注、跳过按钮，右栏里的 BilibiliDry 卡片](docs/screenshots/player-and-panel.png)
+![在线演示：卡片里先显示 B 站 AI 总结；点“分析这个视频”后，干货和注水一段段画上进度条；播到开场寒暄时出现“跳过”，点一下跳到正片](docs/screenshots/demo.gif)
 
 | 不配 Key：B 站自己的 AI 总结 | 带字幕出处的问答 |
 |---|---|
