@@ -1,7 +1,7 @@
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb';
 import type { Trace } from '../core/trace/tracer';
 import type { CaptionLine, Segment, VideoDigest } from '../core/types';
-import type { ChatTurnRecord, JobState, VideoRecord } from '../shared/protocol';
+import type { ChatTurnRecord, ImportResult, JobState, LibraryBackup, VideoRecord } from '../shared/protocol';
 
 export interface JobRecord extends JobState {
   /** Checkpoint: segments finished so far, in order from line 0. An interrupted run continues after the last one. */
@@ -146,6 +146,47 @@ export async function deleteVideo(videoId: string) {
     }
   }
   await tx.done;
+}
+
+export async function exportLibrary(): Promise<LibraryBackup> {
+  const d = await db();
+  const videos = await d.getAll('videos');
+  return {
+    format: 'bilibilidry-library',
+    version: 1,
+    exportedAt: Date.now(),
+    videos: await Promise.all(
+      videos.map(async (video) => ({
+        video,
+        captions: (await d.get('captions', video.videoId))?.lines ?? null,
+        segments: (await d.get('segments', video.videoId))?.segments ?? [],
+        digest: (await d.get('digests', video.videoId))?.digest ?? null,
+        chat: (await d.get('chats', video.videoId))?.turns ?? []
+      }))
+    ),
+    libraryChat: (await d.get('chats', 'library'))?.turns ?? []
+  };
+}
+
+/** 导入备份：本机没有的视频整条加进来；本机已经有的保留本机的。知识库对话只在本机还没有时导入。 */
+export async function importLibrary(backup: LibraryBackup): Promise<ImportResult> {
+  if (backup?.format !== 'bilibilidry-library' || backup.version !== 1 || !Array.isArray(backup.videos)) throw new Error('这不是 BilibiliDry 导出的知识库备份文件');
+  const d = await db();
+  const tx = d.transaction(['videos', 'captions', 'segments', 'digests', 'chats'], 'readwrite');
+  let added = 0;
+  for (const item of backup.videos) {
+    const id = item.video.videoId;
+    if (await tx.objectStore('videos').get(id)) continue;
+    await tx.objectStore('videos').put(item.video);
+    if (item.captions) await tx.objectStore('captions').put({ videoId: id, lines: item.captions });
+    if (item.segments.length) await tx.objectStore('segments').put({ videoId: id, segments: item.segments });
+    if (item.digest) await tx.objectStore('digests').put({ videoId: id, digest: item.digest });
+    if (item.chat.length) await tx.objectStore('chats').put({ videoId: id, turns: item.chat });
+    added += 1;
+  }
+  if (backup.libraryChat.length && !(await tx.objectStore('chats').get('library'))) await tx.objectStore('chats').put({ videoId: 'library', turns: backup.libraryChat });
+  await tx.done;
+  return { added, skipped: backup.videos.length - added };
 }
 
 export async function clearAll() {

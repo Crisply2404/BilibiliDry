@@ -278,6 +278,7 @@ async function main() {
     await dash.goto(`chrome-extension://${extId}/dashboard.html`);
     await dash.waitForSelector(`text=${built.video.title.slice(0, 10)}`, { timeout: 10000 });
     assert(await dash.evaluate(() => document.querySelector<HTMLImageElement>('header img')!.naturalWidth === 32), 'dashboard header shows the extension icon');
+
     await dash.click(`text=${built.video.title.slice(0, 10)}`);
     await dash.waitForSelector('text=全部片段');
     await dash.click('main nav >> text=调用记录');
@@ -285,6 +286,29 @@ async function main() {
     assert(true, 'dashboard shows the video, its segments and call records');
     const md = await dash.evaluate((id) => chrome.runtime.sendMessage({ type: 'EXPORT_MARKDOWN', videoId: id }), `${BVID}_${CID}`);
     assert(md.ok && md.data.includes('## 章节') && md.data.includes(`https://www.bilibili.com/video/${BVID}?t=`), 'markdown export has chapters and timestamp links');
+
+    // 备份整个知识库，清空，再从备份导入
+    await dash.evaluate(() => (location.hash = ''));
+    await dash.locator('button', { hasText: '备份' }).waitFor();
+    const [backupFile] = await Promise.all([dash.waitForEvent('download'), dash.locator('button', { hasText: '备份' }).click()]);
+    const backupPath = (await backupFile.path())!;
+    const backup = JSON.parse(readFileSync(backupPath, 'utf8'));
+    const saved = backup.videos.find((v: { video: { videoId: string } }) => v.video.videoId === `${BVID}_${CID}`);
+    assert(
+      backupFile.suggestedFilename().endsWith('.json') && saved?.captions?.length === lines.length && saved.segments.some((s: { corrected?: boolean }) => s.corrected) && saved.chat.length >= 2 && backup.libraryChat.length >= 2,
+      'the library backup holds the video, its subtitles, the corrected segment and both chats'
+    );
+    await ext.evaluate(() => chrome.runtime.sendMessage({ type: 'CLEAR_ALL' }));
+    await dash.locator('text=知识库还是空的').waitFor({ timeout: 10000 });
+    await dash.locator('input[type=file]').setInputFiles(backupPath);
+    await dash.locator('text=导入了 1 个视频').waitFor({ timeout: 10000 });
+    await dash.waitForSelector(`text=${built.video.title.slice(0, 10)}`, { timeout: 10000 });
+    await dash.locator('input[type=file]').setInputFiles(backupPath);
+    await dash.locator('text=导入了 0 个视频，1 个本机已经有了，保留本机的').waitFor({ timeout: 10000 });
+    await dash.click(`text=${built.video.title.slice(0, 10)}`);
+    await dash.waitForSelector('text=全部片段');
+    assert(await dash.locator('text=你改过').count(), 'the imported video keeps its segments and the correction');
+    assert(true, 'a cleared library comes back from the backup, and importing it again adds nothing');
     assert(pageErrors.length === 0, `no page errors (${pageErrors.join('; ')})`);
     console.log('\nE2E passed');
   } finally {

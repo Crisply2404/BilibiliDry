@@ -83,6 +83,14 @@ async function handle(req: Request): Promise<unknown> {
     }
     case 'GET_SPEND':
       return spendSummary();
+    case 'EXPORT_LIBRARY':
+      return store.exportLibrary();
+    case 'IMPORT_LIBRARY': {
+      const result = await store.importLibrary(req.backup);
+      invalidate();
+      publish({ type: 'LIBRARY_CHANGED' });
+      return result;
+    }
     case 'CANCEL':
       return cancelJob(req.videoId);
     case 'LIST_LIBRARY': {

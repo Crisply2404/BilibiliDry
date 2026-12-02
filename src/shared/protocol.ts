@@ -1,5 +1,5 @@
 import type { Trace } from '../core/trace/tracer';
-import type { OfficialSummary, Segment, VideoDigest, VideoInfo } from '../core/types';
+import type { CaptionLine, OfficialSummary, Segment, VideoDigest, VideoInfo } from '../core/types';
 import type { Settings } from './settings';
 
 export type JobStatus = 'queued' | 'fetching' | 'running' | 'done' | 'failed' | 'interrupted' | 'cancelled';
@@ -90,6 +90,24 @@ export interface SpendSummary {
   month: SpendDay;
 }
 
+/**
+ * 知识库备份文件：每个视频的信息、字幕、片段（包括用户改过的标签）、总结和对话，以及跨视频的知识库对话。
+ * 向量能重新算，调用记录只用于排查问题，都不放进来。
+ */
+export interface LibraryBackup {
+  format: 'bilibilidry-library';
+  version: 1;
+  exportedAt: number;
+  videos: Array<{ video: VideoRecord; captions: CaptionLine[] | null; segments: Segment[]; digest: VideoDigest | null; chat: ChatTurnRecord[] }>;
+  libraryChat: ChatTurnRecord[];
+}
+
+export interface ImportResult {
+  added: number;
+  /** 本机已经有的视频，保留本机的，不覆盖 */
+  skipped: number;
+}
+
 /** 自动分析：开始了就返回任务；今天的次数到了上限就返回上限，不开始 */
 export type AutoAnalyzeResult = { job: JobState } | { limit: number };
 
@@ -102,6 +120,8 @@ export type Request =
   | { type: 'ANALYZE'; bvid: string; page: number; fresh?: boolean }
   | { type: 'AUTO_ANALYZE'; bvid: string; page: number }
   | { type: 'GET_SPEND' }
+  | { type: 'EXPORT_LIBRARY' }
+  | { type: 'IMPORT_LIBRARY'; backup: LibraryBackup }
   | { type: 'CANCEL'; videoId: string }
   | { type: 'LIST_LIBRARY'; query?: string }
   | { type: 'DELETE_VIDEO'; videoId: string }

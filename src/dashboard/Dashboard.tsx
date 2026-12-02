@@ -1,10 +1,10 @@
-import { Activity, ArrowLeft, Captions, Download, ExternalLink, Library, Loader2, MessageCircle, Search, Settings2, Sparkles, Trash2, Type } from 'lucide-react';
+import { Activity, ArrowLeft, Captions, Download, ExternalLink, Library, Loader2, MessageCircle, Search, Settings2, Sparkles, Trash2, Type, Upload } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import type { Trace } from '../core/trace/tracer';
 import { formatTime } from '../core/transcript/captions';
 import type { CaptionLine } from '../core/types';
 import { videoUrl } from '../core/export/markdown';
-import { send, type JobState, type SearchResultItem, type VideoRecord } from '../shared/protocol';
+import { send, type ImportResult, type JobState, type LibraryBackup, type SearchResultItem, type VideoRecord } from '../shared/protocol';
 import { ChatThread, cx, DigestView, Empty, Heatmap, JobBar, OfficialSummaryView, SearchResults, SegmentList, TraceList } from '../ui/components';
 import { downloadText } from '../ui/download';
 import { useChat, useEvents, useSettings, useVideo } from '../ui/hooks';
@@ -34,6 +34,50 @@ const go = (hash: string) => {
 };
 
 type LibraryItem = VideoRecord & { jobStatus: JobState['status'] | null };
+
+/**
+ * 整个知识库备份成一个文件，换电脑、重装浏览器、清空数据之前存下来，之后再导入。
+ * 导入时本机已经有的视频保留本机的。
+ */
+function BackupButtons({ hasVideos }: { hasVideos: boolean }) {
+  const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
+  const backup = async () => {
+    const data = await send<LibraryBackup>({ type: 'EXPORT_LIBRARY' });
+    downloadText(JSON.stringify(data), `BilibiliDry 知识库备份 ${new Date().toLocaleDateString('sv')}`, 'json', 'application/json');
+    setMessage({ ok: true, text: `已备份 ${data.videos.length} 个视频` });
+  };
+  const restore = async (file: File) => {
+    try {
+      const r = await send<ImportResult>({ type: 'IMPORT_LIBRARY', backup: JSON.parse(await file.text()) as LibraryBackup });
+      setMessage({ ok: true, text: `导入了 ${r.added} 个视频${r.skipped ? `，${r.skipped} 个本机已经有了，保留本机的` : ''}` });
+    } catch (err) {
+      setMessage({ ok: false, text: `导入失败：${(err as Error).message}` });
+    }
+  };
+  return (
+    <>
+      {message && <span className={cx('text-[12px]', message.ok ? 'text-emerald-600' : 'text-red-600')}>{message.text}</span>}
+      {hasVideos && (
+        <button className="btn-ghost" onClick={() => void backup()} title="把整个知识库存成一个文件">
+          <Download className="h-4 w-4" /> 备份
+        </button>
+      )}
+      <label className="btn-ghost cursor-pointer" title="从备份文件导入">
+        <Upload className="h-4 w-4" /> 导入
+        <input
+          type="file"
+          accept=".json,application/json"
+          className="hidden"
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            e.target.value = '';
+            if (file) void restore(file);
+          }}
+        />
+      </label>
+    </>
+  );
+}
 
 function LibraryView() {
   const [items, setItems] = useState<LibraryItem[] | null>(null);
@@ -93,6 +137,7 @@ function LibraryView() {
             </span>
           )}
           <span className="flex-1" />
+          <BackupButtons hasVideos={Boolean(items?.length)} />
           <input className="input !w-56" placeholder="按标题 / UP 主筛选" value={filter} onChange={(e) => setFilter(e.target.value)} />
         </div>
         {!items ? (
