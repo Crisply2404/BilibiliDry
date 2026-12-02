@@ -26,6 +26,7 @@ export async function ensureVideo(bvid: string, page: number): Promise<VideoReco
       const off = await bili.official(info);
       record.official = off?.summary ?? null;
       record.officialCheckedAt = Date.now();
+      record.officialNeedsLogin = false;
       if (off && off.raw.length > 0 && !existing?.captionCount) {
         const lines = cleanCaptions(off.raw);
         await putCaptions(info.videoId, lines);
@@ -35,6 +36,7 @@ export async function ensureVideo(bvid: string, page: number): Promise<VideoReco
     } catch (err) {
       // Not logged in or rate limited: the video still works, just without the official summary for now.
       if (!(err instanceof BilibiliError)) throw err;
+      if (err.code === 'need_login') record.officialNeedsLogin = true;
     }
   }
   await putVideo(record);

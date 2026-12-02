@@ -219,8 +219,19 @@ export function Panel(props: PanelProps) {
             {digest && segments.length > 0 && <DigestView digest={digest} segments={segments} onSeek={onSeek} stats={false} />}
             {video?.official && <OfficialSummaryView official={video.official} onSeek={onSeek} />}
             {!digest && !video?.official && (
-              <Empty icon={<Sparkles className="h-6 w-6 text-bili-pink/40" />} title={running ? '正在分析…' : video ? 'B 站没有为这个视频生成总结' : '读取视频信息…'}>
-                {running ? '模型正在通读全片，分析好的片段会先出现在进度条上。' : !video ? null : configured ? '点上面的“分析这个视频”生成总结、重点和可跳过片段。' : '配置模型后可以自己分析。'}
+              <Empty
+                icon={<Sparkles className="h-6 w-6 text-bili-pink/40" />}
+                title={running ? '正在分析…' : !video ? '读取视频信息…' : video.officialNeedsLogin ? '登录 B 站后才能看到 B 站的 AI 总结' : 'B 站没有为这个视频生成总结'}
+              >
+                {running
+                  ? '模型正在通读全片，分析好的片段会先出现在进度条上。'
+                  : !video
+                    ? null
+                    : video.officialNeedsLogin
+                      ? 'B 站只把 AI 总结和字幕给登录的用户。在页面右上角登录 B 站，再刷新这个页面。'
+                      : configured
+                        ? '点上面的“分析这个视频”生成总结、重点和可跳过片段。'
+                        : '配置模型后可以自己分析。'}
               </Empty>
             )}
           </div>

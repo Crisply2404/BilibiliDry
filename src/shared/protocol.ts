@@ -26,6 +26,8 @@ export interface VideoRecord extends VideoInfo {
   /** Bilibili's own AI summary; null when the site has none for this video. */
   official?: OfficialSummary | null;
   officialCheckedAt?: number;
+  /** 上次读 B 站 AI 总结时没登录 B 站；登录后下次打开会重新读 */
+  officialNeedsLogin?: boolean;
   /** Seconds marked as filler, for the library list. */
   waterSec?: number;
   /** `segmentStats().dryShare`, for the library list. */
