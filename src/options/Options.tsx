@@ -40,6 +40,29 @@ async function requestOrigin(baseUrl: string): Promise<boolean> {
   return chrome.permissions.request({ origins: [origin] });
 }
 
+/** 第一次用的人照着做就能拿到 DeepSeek 的 Key；价格见 api-docs.deepseek.com/zh-cn/quick_start/pricing */
+function DeepSeekKeySteps({ open }: { open: boolean }) {
+  const link = (href: string, text: string) => (
+    <a className="mx-0.5 inline-flex items-center gap-0.5 text-bili-blue hover:underline" href={href} target="_blank" rel="noreferrer">
+      {text}
+      <ExternalLink className="h-3 w-3" />
+    </a>
+  );
+  return (
+    <details className="rounded-lg border border-slate-200 px-3 py-2 text-[12px] text-slate-600" open={open}>
+      <summary className="cursor-pointer font-medium text-slate-700">还没有 Key？这样拿到</summary>
+      <ol className="mt-2 list-decimal space-y-1.5 pl-5 leading-relaxed">
+        <li>打开{link('https://platform.deepseek.com/', 'DeepSeek 开放平台')}，注册一个账号并登录。</li>
+        <li>
+          在{link('https://platform.deepseek.com/top_up', '充值')}页面充值，页面要求实名认证就按提示完成。按我们评测里的用量，10 元够分析三百个以上十几分钟的视频；账号里有赠送余额时会先扣赠送的。
+        </li>
+        <li>打开{link('https://platform.deepseek.com/api_keys', 'API Keys')}页面，点“创建 API key”，把生成的 Key 复制下来。这个窗口关掉以后就看不到完整的 Key 了。</li>
+        <li>把 Key 粘贴到下面的“API Key”框里，点“保存并测试”。看到“连接成功”就好了。</li>
+      </ol>
+    </details>
+  );
+}
+
 const usd = (v: number) => `$${v < 0.01 && v > 0 ? v.toFixed(4) : v.toFixed(2)}`;
 
 /** 今天和本月在模型上花了多少钱；只有知道价格的模型能算出钱数 */
@@ -163,6 +186,12 @@ export function Options() {
           ))}
         </div>
         {preset?.note && <p className="text-[12px] text-slate-500">{preset.note}</p>}
+        {preset && !preset.verified && (
+          <p className="rounded-lg bg-amber-50 px-3 py-2 text-[12px] text-amber-800">
+            未验证：这家服务没有在真实 B 站视频上跑过我们的评测，能连上就能用，但注水识别和问答的效果没有数据。评测过的是 DeepSeek。
+          </p>
+        )}
+        {draft.provider === 'deepseek' && <DeepSeekKeySteps open={!saved?.apiKey} />}
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="接口地址（Base URL）" hint="OpenAI 兼容接口">
             <input className="input" value={draft.baseUrl} onChange={(e) => set({ baseUrl: e.target.value })} placeholder="https://api.example.com/v1" />
@@ -172,7 +201,7 @@ export function Options() {
             hint={
               preset?.keyUrl ? (
                 <a className="inline-flex items-center gap-0.5 text-bili-blue hover:underline" href={preset.keyUrl} target="_blank" rel="noreferrer">
-                  去 {preset.label} 获取 <ExternalLink className="h-3 w-3" />
+                  去 {preset.label.replace('（推荐）', '')} 获取 <ExternalLink className="h-3 w-3" />
                 </a>
               ) : (
                 '本地模型可留空'

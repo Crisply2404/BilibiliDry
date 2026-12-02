@@ -147,6 +147,13 @@ async function main() {
     assert(welcomePage, 'first install opens the settings page with the welcome steps');
     await welcomePage.waitForSelector('text=装好了，接下来这样用');
     assert(await welcomePage.locator('text=BilibiliDry 卡片').count(), 'the welcome steps say where the card is');
+    assert(
+      (await welcomePage.locator('details[open]', { hasText: '还没有 Key？这样拿到' }).count()) === 1 && (await welcomePage.locator('a[href="https://platform.deepseek.com/api_keys"]', { hasText: 'API Keys' }).count()) === 1,
+      'without a key, the settings page opens the steps for getting a DeepSeek key'
+    );
+    assert((await welcomePage.locator('text=未验证').count()) === 0, 'DeepSeek, the evaluated provider, is not marked unverified');
+    await welcomePage.locator('button', { hasText: '通义千问' }).click();
+    assert((await welcomePage.locator('text=未验证').count()) === 1, 'a provider that was never evaluated is marked unverified');
     const ext = await ctx.newPage();
     await ext.goto(optionsUrl);
     await ext.waitForSelector('text=模型服务');

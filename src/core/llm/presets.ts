@@ -20,6 +20,8 @@ export interface ProviderPreset {
   contextTokens?: number;
   keyUrl?: string;
   note?: string;
+  /** 在真实 B 站视频上跑过评测（docs/EVAL.md）；没跑过的在设置页标明“未验证” */
+  verified?: boolean;
 }
 
 export const PROVIDER_PRESETS: ProviderPreset[] = [
@@ -32,7 +34,8 @@ export const PROVIDER_PRESETS: ProviderPreset[] = [
     reasoningStyle: 'deepseek',
     contextTokens: 1_000_000,
     keyUrl: 'https://platform.deepseek.com/api_keys',
-    note: 'deepseek-flash 便宜、快、中文好，1M 上下文；没有 Embedding 接口，知识库检索只用关键词'
+    note: 'deepseek-flash 便宜、快、中文好，1M 上下文；没有 Embedding 接口，知识库检索只用关键词',
+    verified: true
   },
   {
     id: 'qwen',

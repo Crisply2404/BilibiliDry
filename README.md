@@ -38,7 +38,7 @@ B 站自己的 AI 总结不用配置就能看 · 配一个模型（推荐 DeepSe
 1. 到 [Releases](https://github.com/Crisply2404/BilibiliDry/releases) 下载 `bilibilidry-v*.zip` 并解压（或者自己构建，见下文）。
 2. 打开 `chrome://extensions`，打开右上角“开发者模式”，点“加载已解压的扩展程序”，选择解压出来的文件夹。
 3. 装好后会打开一页使用说明。打开任意 B 站视频，右栏会出现 BilibiliDry 卡片（浏览器右上角的图标可以收起、展开它）。B 站有 AI 总结的视频，这时就能看到总结。
-4. 想要注水识别和问答：在设置页选服务商、填 API Key，点“保存并测试”。推荐 **DeepSeek**（`deepseek-flash`，便宜、快、中文好，一次能读完几小时的字幕）。
+4. 想要注水识别和问答：在设置页选服务商、填 API Key，点“保存并测试”。推荐 **DeepSeek**（`deepseek-flash`，便宜、快、中文好，一次能读完几小时的字幕），设置页里写了从注册、充值到拿到 Key 的每一步。其他服务商也能用，但只有 DeepSeek 跑过评测，其他的在设置页标着“未验证”。
 
 **遇到问题**：卡片里出错时，错误旁边有“反馈这个问题”，会打开填好版本和视频地址的[问题模板](https://github.com/Crisply2404/BilibiliDry/issues/new/choose)；设置页最上面也有“反馈问题”。
 

@@ -145,7 +145,7 @@ function LibraryView() {
         ) : items.length === 0 ? (
           <div className="card">
             <Empty icon={<Library className="h-8 w-8 text-slate-300" />} title="知识库还是空的">
-              打开任意 B 站视频，在右侧的 BilibiliDry 面板点“分析这个视频”。分析过的视频都会出现在这里，可以跨视频搜索和提问。
+              打开任意 B 站视频，播放满 10 秒会自动分析，也可以在右栏的 BilibiliDry 卡片里点“分析这个视频”。分析过的视频都会出现在这里，可以跨视频搜索和提问。以前备份过的，点右上方的“导入”恢复。
             </Empty>
           </div>
         ) : (
