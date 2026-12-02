@@ -1,4 +1,4 @@
-import { FastForward, Loader2, PanelRight, Sparkles } from 'lucide-react';
+import { FastForward, Loader2, PanelRight } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { segmentAt, segmentStats, skipTarget } from '../core/playback';
@@ -6,6 +6,7 @@ import { formatTime } from '../core/transcript/captions';
 import { WATER_REASON_LABEL, type Segment } from '../core/types';
 import { send, type VideoBundle } from '../shared/protocol';
 import type { Settings } from '../shared/settings';
+import { BrandMark } from '../ui/components';
 import { segmentColor } from '../ui/segmentColor';
 import { findProgressBar, findVideo, readLocation } from './page';
 
@@ -175,7 +176,7 @@ export function PlayerLayer({ bundle, settings, video, time, paused, seek, drawe
           onClick={onOpenPanel}
           title="打开 BilibiliDry"
         >
-          {running ? <Loader2 className="h-3.5 w-3.5 animate-spin text-bili-pink" /> : <Sparkles className="h-3.5 w-3.5 text-bili-pink" />}
+          {running ? <Loader2 className="h-3.5 w-3.5 animate-spin text-bili-pink" /> : <BrandMark />}
           {running ? `分析中 ${bundle?.job?.linesTotal ? Math.round((bundle.job.linesDone / bundle.job.linesTotal) * 100) : 0}%` : dryShare !== null ? `干货 ${Math.round(dryShare * 100)}%` : 'Dry'}
           <PanelRight className="h-3.5 w-3.5 opacity-70" />
         </button>

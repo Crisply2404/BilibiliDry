@@ -6,7 +6,7 @@ import { formatTime } from '../core/transcript/captions';
 import type { CaptionLine, Segment } from '../core/types';
 import { send, type SearchResultItem, type VideoBundle } from '../shared/protocol';
 import { isConfigured, type Settings } from '../shared/settings';
-import { ChatThread, cx, DigestView, Empty, JobBar, OfficialSummaryView, SearchResults, SegmentList, TraceList, type LineTime } from '../ui/components';
+import { BrandMark, ChatThread, cx, DigestView, Empty, JobBar, OfficialSummaryView, SearchResults, SegmentList, TraceList, type LineTime } from '../ui/components';
 import { downloadText } from '../ui/download';
 import { useChat } from '../ui/hooks';
 
@@ -134,7 +134,7 @@ export function Panel(props: PanelProps) {
       onClick={onToggle}
       title={variant === 'card' ? (collapsed ? '展开' : '收起') : undefined}
     >
-      <Sparkles className="h-4 w-4 shrink-0 text-bili-pink" />
+      <BrandMark />
       {/* 产品名字和后面的状态字号不同，按字的底边对齐 */}
       <span className="flex min-w-0 flex-1 items-baseline gap-2">
         <span className="shrink-0 text-[14px] font-medium text-bili-ink">

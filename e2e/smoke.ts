@@ -14,7 +14,7 @@
 import { mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { chromium, type Page } from 'playwright-core';
+import { chromium, type Locator, type Page } from 'playwright-core';
 import { buildFixture, FIXTURES } from '../eval/fixtures/build';
 import { startMockLlm } from './mockLlm';
 
@@ -30,6 +30,8 @@ function assert(cond: unknown, msg: string): asserts cond {
 }
 
 const shadowText = (page: Page) => page.evaluate(() => document.getElementById('bilibilidry-host')?.shadowRoot?.textContent ?? '');
+/** 产品标志的小毛巾图片已经读出来，并且按原大 16 像素显示 */
+const markShown = (img: Locator) => img.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth === 16 && el.getBoundingClientRect().width === 16);
 
 async function waitFor(page: Page, fn: () => boolean | Promise<boolean>, what: string, timeout = 20000) {
   const end = Date.now() + timeout;
@@ -142,6 +144,7 @@ async function main() {
     assert(await panel.locator('text=B站官方总结').count(), 'the card shows Bilibili\'s own summary');
     const [cardBox, playerBox] = await Promise.all([panel.boundingBox(), page.locator('.bpx-player-container').boundingBox()]);
     assert(cardBox && playerBox && Math.abs(cardBox.y - playerBox.y) <= 2 && Math.abs(cardBox.height - playerBox.height) <= 2, 'the card is level with the player and as tall');
+    assert(await markShown(panel.locator('header img')), 'the card header shows the pixel towel mark');
 
     // 自动分析：播放不满 10 秒不分析，播放满 10 秒后自动开始。
     await page.evaluate(() => void document.querySelector('video')!.play());
@@ -204,8 +207,10 @@ async function main() {
       p.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;background:#000;z-index:10';
     });
     await waitFor(page, async () => (await page.evaluate(() => getComputedStyle(document.getElementById('bilibilidry-card')!).display)) === 'none', 'card hidden in web fullscreen');
+    assert(await markShown(page.locator('#bilibilidry-host button[title="打开 BilibiliDry"] img')), 'the player button shows the pixel towel mark');
     await page.locator('#bilibilidry-host button[title="打开 BilibiliDry"]').click({ force: true });
     const drawer = page.locator('#bilibilidry-host');
+    assert(await markShown(drawer.locator('header img')), 'the drawer header shows the pixel towel mark');
     const [drawerBox, barBox] = await Promise.all([drawer.locator('[data-bdry-drawer]').boundingBox(), page.locator('.bpx-player-progress-schedule-wrap').boundingBox()]);
     assert(drawerBox && barBox && drawerBox.y + drawerBox.height < barBox.y - 7, 'the drawer stops above the progress bar and our strip');
     await drawer.locator('nav button:has-text("知识库")').click();

@@ -7,12 +7,19 @@ import { formatTime } from '../core/transcript/captions';
 import { WATER_REASON_LABEL, type OfficialSummary, type Segment, type VideoDigest } from '../core/types';
 import type { ChatTurnRecord, CitationRecord, JobState, SearchResultItem } from '../shared/protocol';
 import type { LiveTurn } from './hooks';
+import brandMark from './brand-mark.png?inline';
 import { segmentColor } from './segmentColor';
 
 export type SeekFn = (time: number, bvid?: string) => void;
 
 export function cx(...xs: Array<string | false | null | undefined>): string {
   return xs.filter(Boolean).join(' ');
+}
+
+/** 产品标志：16×16 的像素小毛巾（由 scripts/icon/icon.ts 生成），按 16 像素显示，每一格正好占整数个屏幕点。
+ * 图片直接写进代码里，放在 B 站页面的 Shadow DOM 里也不用向扩展另外要文件。 */
+export function BrandMark() {
+  return <img src={brandMark} alt="" className="h-4 w-4 shrink-0 [image-rendering:pixelated]" />;
 }
 
 export function Ts({ t, onSeek, bvid, className }: { t: number; onSeek: SeekFn; bvid?: string; className?: string }) {

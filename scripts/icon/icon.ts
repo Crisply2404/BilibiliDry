@@ -5,7 +5,7 @@ import { Resvg } from '@resvg/resvg-js';
 // 用法：npm run icon（即 tsx scripts/icon/icon.ts <仓库根目录>）
 // 像素画图标：浅蓝色的天，一根晾衣绳，两个木夹子夹着一条粉色毛巾，毛巾上印着一个白色播放键，下面往下滴水。
 // 意思是把视频晾干。32×32 的画用于 128 像素（放大 4 倍）、1024 像素原图和 32 像素；
-// 16×16 的画是另外画的，用于 48 像素（放大 3 倍）和 16 像素。
+// 16×16 的画是另外画的，用于 48 像素（放大 3 倍）和 16 像素。页面里跟在产品名字前面的小标志另有一张 16×16 的画。
 const root = process.argv[2];
 if (!root) throw new Error('缺少仓库根目录参数');
 
@@ -118,6 +118,28 @@ function art16(): Grid {
   return g;
 }
 
+// 产品标志：卡片顶部和播放器按钮里，跟在文字前面的 16×16 小图。照着游戏道具栏小图标的画法，没有底板，
+// 只画一条晾着的毛巾：绳子穿过两个夹子，毛巾上印着播放键，左下角挂一滴水。
+// 毛巾占第 3 到第 11 行，中间和旁边文字的中间对齐；绳子、夹子和水滴颜色淡，不影响看起来的高低。
+const MARK = [
+  '................',
+  '....nn....nn....',
+  'rrrrynrrrrynrrrr',
+  '..ooynooooynoo..',
+  '..ohnnppppnnpo..',
+  '..ohppWppppppo..',
+  '..ohppWWpppppo..',
+  '..ohppWWWppppo..',
+  '..ohppWWpppppo..',
+  '..ohppWppppppo..',
+  '..ohppoooopppo..',
+  '..oooo....oooo..',
+  '...b............',
+  '..bcb...........',
+  '..bcb...........',
+  '...b............'
+];
+
 function svg(grid: Grid): string {
   const n = grid.length;
   const rects = grid
@@ -137,6 +159,7 @@ function write(path: string, data: string | Buffer) {
 
 const large = svg(art32());
 const small = svg(art16());
+const mark = svg(MARK.map((row) => [...row]));
 
 write(join(root, 'docs/brand/icon.svg'), large);
 write(join(root, 'docs/brand/icon-small.svg'), small);
@@ -144,3 +167,5 @@ write(join(root, 'docs/brand/icon-1024.png'), png(large, 1024));
 const sources: Record<number, string> = { 128: large, 48: small, 32: large, 16: small };
 for (const size of [128, 48, 32, 16]) write(join(root, `public/icons/icon${size}.png`), png(sources[size], size));
 for (const size of [128, 32]) write(join(root, `demo/public/icons/icon${size}.png`), png(sources[size], size));
+write(join(root, 'docs/brand/mark.svg'), mark);
+write(join(root, 'src/ui/brand-mark.png'), png(mark, 16));

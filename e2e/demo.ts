@@ -8,7 +8,7 @@
  * Bilibili's summary in the right-column card, analysis onto the progress bar, the skip button,
  * a question, the drawer in web fullscreen, the library agent, the dashboard.
  */
-import { chromium, type Page } from 'playwright-core';
+import { chromium, type Locator, type Page } from 'playwright-core';
 import { preview } from 'vite';
 
 function assert(cond: unknown, msg: string): asserts cond {
@@ -31,6 +31,9 @@ async function waitPanel(page: Page, text: string, timeout = 30000) {
 /** The panel card the content script puts in the right column (Playwright locators pierce its shadow root). */
 const panel = (page: Page) => page.locator('#bilibilidry-card');
 
+/** 产品标志的小毛巾图片已经读出来，并且按原大 16 像素显示 */
+const markShown = (img: Locator) => img.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth === 16 && el.getBoundingClientRect().width === 16);
+
 async function main() {
   const server = await preview({ configFile: 'vite.demo.config.ts', preview: { port: 0, strictPort: false } });
   const origin = server.resolvedUrls?.local[0];
@@ -49,6 +52,7 @@ async function main() {
     await waitPanel(page, 'B 站 AI 总结');
     assert(await page.locator('.right-container-inner > #bilibilidry-card + .video-pod-above-modules').count(), 'panel card sits in the right column, above the danmaku list');
     assert(true, 'the card shows Bilibili\'s own summary before any analysis');
+    assert(await markShown(panel(page).locator('header img')), 'the card header shows the pixel towel mark');
 
     await panel(page).locator('button', { hasText: '分析这个视频' }).click();
     await waitPanel(page, 'Agent = 大模型 + 循环 + 工具');
@@ -105,9 +109,11 @@ async function main() {
 
     await page.locator('.bpx-player-container button[aria-label="网页全屏"]').click();
     await page.waitForFunction(() => getComputedStyle(document.getElementById('bilibilidry-card')!).display === 'none', null, { timeout: 5000 });
+    assert(await markShown(page.locator('#bilibilidry-host button[title="打开 BilibiliDry"] img')), 'the player button shows the pixel towel mark');
     await page.locator('#bilibilidry-host button[title="打开 BilibiliDry"]').click({ force: true });
     await page.waitForFunction(() => (document.getElementById('bilibilidry-host')?.shadowRoot?.textContent ?? '').includes('只看这几段'), null, { timeout: 5000 });
     assert(true, 'in web fullscreen the card gives way to a drawer inside the player');
+    assert(await markShown(page.locator('#bilibilidry-host header img')), 'the drawer header shows the pixel towel mark');
     await page.locator('#bilibilidry-host button[title="关闭"]').click();
     await page.locator('.bpx-player-container button[aria-label="退出网页全屏"]').click();
     await page.waitForFunction(() => getComputedStyle(document.getElementById('bilibilidry-card')!).display === 'block', null, { timeout: 5000 });
