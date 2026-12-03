@@ -62,6 +62,16 @@ export function findCardSlot(): { parent: Element; before: Element | null } | nu
 }
 
 /**
+ * Where the player sits in the page layout. Scrolled past the player, Bilibili shrinks it into a
+ * floating mini player in the bottom-right corner (`data-screen="mini"`, `position: fixed`) while
+ * #bilibili-player keeps its place in the page; the layout question is about that place.
+ */
+export function playerLayoutBox(player: HTMLElement): Element {
+  const mini = player.getAttribute('data-screen') === 'mini' && getComputedStyle(player).position === 'fixed';
+  return (mini && player.closest('#bilibili-player')) || player;
+}
+
+/**
  * Whether the right column is actually beside the player. Decided from the layout rather than the
  * player's `data-screen` attribute: in wide mode, web fullscreen and fullscreen the player covers
  * or pushes away the column, and on the real site `data-screen` was seen to say "web" while the

@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import css from '../styles.css?inline';
-import { columnBesidePlayer, findCardSlot, findPlayer, findProgressBar } from './page';
+import { columnBesidePlayer, findCardSlot, findPlayer, findProgressBar, playerLayoutBox } from './page';
 
 /**
  * Two Shadow DOM hosts, so Bilibili's CSS cannot restyle ours and our Tailwind reset cannot leak:
@@ -48,6 +48,7 @@ export const cardHost = shadowHost('bilibilidry-card', 'display:block;margin-bot
 export interface HostState {
   /** The player container our layer is attached to. */
   player: HTMLElement | null;
+  /** Height of the player's place in the page (see playerLayoutBox); the card is as tall. */
   playerHeight: number;
   /** Space at the bottom of the player taken by the progress bar and controls; the drawer stops above it. */
   controlsHeight: number;
@@ -101,9 +102,12 @@ function refresh() {
     slot.parent.insertBefore(cardHost.host, slot.before);
   }
   // The column is measured even while the card is hidden; the card's own height does not move it sideways.
-  const card = Boolean(slot) && columnBesidePlayer(player, slot!.parent);
+  // 往下滚出播放器时 B 站会把播放器缩成右下角的小窗，按播放器在页面里原来的位置判断，卡片才不会突然消失、让右栏整个往上跳
+  // 卡片的高度也按这个位置算，小窗出现时卡片不变矮
+  const layout = player && playerLayoutBox(player);
+  const card = Boolean(slot) && columnBesidePlayer(layout, slot!.parent);
   cardHost.host.style.display = card ? 'block' : 'none';
-  const next: HostState = { player, playerHeight: Math.round(player?.getBoundingClientRect().height ?? 0), controlsHeight: controlsHeight(player), card };
+  const next: HostState = { player, playerHeight: Math.round(layout?.getBoundingClientRect().height ?? 0), controlsHeight: controlsHeight(player), card };
   if (next.player !== state.player || next.playerHeight !== state.playerHeight || next.controlsHeight !== state.controlsHeight || next.card !== state.card) {
     state = next;
     for (const l of listeners) l();

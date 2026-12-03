@@ -21,8 +21,8 @@ const SHOTS = path.join(ROOT, 'test-results', 'live');
 
 // 公开的普通视频：一个视频页，以及同一个 UP 主投稿列表的播放列表页
 const PAGES = [
-  { name: 'video page', url: 'https://www.bilibili.com/video/BV1httT6LEfy/' },
-  { name: 'playlist page', url: 'https://www.bilibili.com/list/4029133?bvid=BV1httT6LEfy' }
+  { name: 'video page', url: 'https://www.bilibili.com/video/BV19ptCzeEV8/' },
+  { name: 'playlist page', url: 'https://www.bilibili.com/list/46405906?bvid=BV19ptCzeEV8' }
 ];
 
 function assert(cond: unknown, msg: string): asserts cond {
@@ -62,6 +62,19 @@ async function check(page: Page, name: string) {
   assert(true, `${name}: logged out, the card says Bilibili's summary needs a login`);
   await page.screenshot({ path: path.join(SHOTS, `${name.replace(/\s+/g, '-')}.png`) });
 
+  // 往下滚出播放器：B 站把播放器缩成右下角的小窗，卡片要留在右栏里，右栏的高度不能变
+  const columnHeight = () => page.evaluate(() => Math.round(document.getElementById('bilibilidry-card')!.parentElement!.getBoundingClientRect().height));
+  const before = await columnHeight();
+  // B 站只在播放时才把播放器缩成小窗；浏览器带着 --mute-audio，不会出声
+  await page.evaluate(() => void document.querySelector('video')?.play());
+  await page.evaluate(() => window.scrollTo(0, 1000));
+  await page.waitForFunction(() => document.querySelector('.bpx-player-container')?.getAttribute('data-screen') === 'mini', null, { timeout: 10000 });
+  await page.waitForTimeout(2500);
+  const scrolled = { display: await page.evaluate(() => getComputedStyle(document.getElementById('bilibilidry-card')!).display), height: await columnHeight() };
+  assert(scrolled.display === 'block' && scrolled.height === before, `${name}: scrolled past the player (Bilibili's mini player), the card stays and the right column keeps its height (${JSON.stringify({ ...scrolled, before })})`);
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.waitForFunction(() => document.querySelector('.bpx-player-container')?.getAttribute('data-screen') !== 'mini', null, { timeout: 10000 });
+
   // 网页全屏：右栏不在播放器旁边了，卡片让位，播放器里的入口按钮打开抽屉
   await page.locator('.bpx-player-container').hover();
   await page.locator('.bpx-player-ctrl-web').click();
@@ -80,7 +93,7 @@ async function main() {
     executablePath: process.env.PW_CHROMIUM,
     headless: false,
     viewport: { width: 1440, height: 900 },
-    args: [`--disable-extensions-except=${EXT}`, `--load-extension=${EXT}`, '--headless=new', '--no-first-run', '--autoplay-policy=no-user-gesture-required']
+    args: [`--disable-extensions-except=${EXT}`, `--load-extension=${EXT}`, '--headless=new', '--no-first-run', '--mute-audio', '--autoplay-policy=no-user-gesture-required']
   });
   try {
     for (const p of PAGES) {

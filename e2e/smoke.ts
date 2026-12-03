@@ -65,11 +65,13 @@ async function main() {
         contentType: 'text/html',
         body: `<!doctype html><html><body style="margin:0;background:#fff"><div id="app" data-server-rendered="true" style="display:flex;gap:24px">
           <div class="left-container" style="padding-top:96px">
+            <div id="bilibili-player" style="width:900px;height:506px">
             <div class="bpx-player-container" data-screen="normal" style="position:relative;width:900px;height:506px;background:#000">
               <video src="https://media.e2e.test/agent-intro.mp4" muted style="width:900px;height:506px"></video>
               <div class="bpx-player-progress-wrap" style="position:absolute;left:12px;right:12px;bottom:70px;height:16px">
                 <div class="bpx-player-progress"><div class="bpx-player-progress-schedule-wrap" style="position:relative;height:4px;background:rgba(255,255,255,.3)"></div></div>
               </div>
+            </div>
             </div>
           </div>
           <div class="right-container" style="width:350px;pointer-events:none">
@@ -244,6 +246,22 @@ async function main() {
     await toggle();
     await waitFor(page, async () => (await panel.locator('nav').count()) === 1, 'card expanded again');
     assert(true, 'the toolbar button collapses and expands the card');
+
+    // 往下滚出播放器时 B 站把播放器缩成右下角的小窗，#bilibili-player 还占着原来的位置：卡片要留在右栏里，右栏不能跳
+    const columnBefore = await page.evaluate(() => document.querySelector('.right-container-inner')!.getBoundingClientRect().height);
+    await page.evaluate(() => {
+      const p = document.querySelector<HTMLElement>('.bpx-player-container')!;
+      p.setAttribute('data-screen', 'mini');
+      p.style.cssText = 'position:fixed;right:20px;bottom:20px;width:320px;height:180px;background:#000;z-index:10';
+    });
+    await page.waitForTimeout(2500);
+    const mini = await page.evaluate(() => ({ display: getComputedStyle(document.getElementById('bilibilidry-card')!).display, column: document.querySelector('.right-container-inner')!.getBoundingClientRect().height }));
+    assert(mini.display === 'block' && mini.column === columnBefore, `with Bilibili's mini player the card stays in the right column and the column keeps its height (${JSON.stringify({ ...mini, columnBefore })})`);
+    await page.evaluate(() => {
+      const p = document.querySelector<HTMLElement>('.bpx-player-container')!;
+      p.setAttribute('data-screen', 'normal');
+      p.style.cssText = 'position:relative;width:900px;height:506px;background:#000';
+    });
 
     // Web fullscreen: no right column, so the panel becomes a drawer inside the player.
     // Bilibili's web fullscreen lays the player over the whole window.
