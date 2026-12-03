@@ -1,13 +1,13 @@
 :root {
   color-scheme: light;
-  --bg: #f1f2f3;
-  --card: #ffffff;
+  --bg: #ffffff;
+  --soft: #f6f7f8;
   --ink: #18191c;
   --muted: #61666d;
+  --faint: #9499a0;
   --line: #e3e5e7;
   --pink: #fb7299;
   --blue: #00aeec;
-  --radius: 10px;
   font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', 'Helvetica Neue', Arial, sans-serif;
 }
 
@@ -27,7 +27,7 @@ a {
 }
 
 .muted {
-  color: var(--muted);
+  color: var(--faint);
   font-size: 13px;
 }
 
@@ -39,42 +39,47 @@ a {
   align-items: center;
   gap: 16px;
   height: 56px;
-  padding: 0 16px;
-  background: var(--card);
+  padding: 0 20px;
+  background: var(--bg);
   border-bottom: 1px solid var(--line);
 }
 
 .brand {
   display: flex;
-  align-items: baseline;
-  gap: 2px;
-  font-size: 18px;
+  align-items: center;
+  gap: 6px;
+  font-size: 17px;
   font-weight: 700;
   text-decoration: none;
   white-space: nowrap;
 }
 
+.brand img {
+  width: 24px;
+  height: 24px;
+  image-rendering: pixelated;
+}
+
 .brand span {
+  margin-left: -6px;
   color: var(--pink);
 }
 
-.brand em {
-  margin-left: 8px;
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: #fff0f5;
-  color: var(--pink);
-  font-size: 12px;
-  font-style: normal;
-  font-weight: 500;
+/* 说明只在这里讲一次 */
+.banner {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  color: var(--faint);
+  font-size: 13px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
 .topbar nav {
   display: flex;
-  flex: 1;
-  justify-content: flex-end;
   gap: 4px;
-  overflow-x: auto;
 }
 
 .topbar nav a,
@@ -93,23 +98,23 @@ a {
 
 .topbar nav a:hover,
 .topbar nav button:hover {
-  background: var(--bg);
+  background: var(--soft);
   color: var(--ink);
 }
 
 .layout {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 360px;
-  gap: 24px;
+  grid-template-columns: minmax(0, 1fr) 350px;
+  gap: 30px;
   align-items: start;
-  max-width: 1440px;
+  max-width: 1400px;
   margin: 0 auto;
-  padding: 16px;
+  padding: 20px 24px 40px;
 }
 
 .page {
   display: grid;
-  gap: 16px;
+  gap: 14px;
   min-width: 0;
 }
 
@@ -124,12 +129,10 @@ a {
 }
 
 .right-container-inner {
-  position: sticky;
-  top: 72px;
   display: grid;
   /* 列宽固定为右栏宽度，卡片里放不下的内容在卡片内部换行或截断，不会把这一列撑宽 */
   grid-template-columns: minmax(0, 1fr);
-  gap: 12px;
+  gap: 14px;
 }
 
 .right-container-inner #bilibilidry-card {
@@ -140,26 +143,21 @@ a {
   display: flex;
   align-items: center;
   gap: 12px;
-  height: 96px;
-  padding: 0 4px;
+  height: 92px;
 }
 
 .up-avatar {
-  display: grid;
   flex: none;
-  place-items: center;
   width: 48px;
   height: 48px;
   border-radius: 50%;
-  background: #fff0f5;
-  color: var(--pink);
-  font-size: 18px;
-  font-weight: 600;
+  image-rendering: pixelated;
 }
 
 .up-info {
   display: grid;
-  gap: 4px;
+  gap: 3px;
+  min-width: 0;
 }
 
 .up-name {
@@ -168,70 +166,83 @@ a {
   font-weight: 500;
 }
 
+.up-sign {
+  overflow: hidden;
+  color: var(--faint);
+  font-size: 12px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.follow-btn {
+  display: inline-block;
+  margin-top: 4px;
+  padding: 4px 14px;
+  border-radius: 6px;
+  background: var(--blue);
+  color: #fff;
+  font-size: 13px;
+}
+
 .danmaku-box {
+  border-radius: 6px;
+  background: var(--soft);
+  font-size: 13px;
+}
+
+.danmaku-head {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  gap: 6px;
   height: 44px;
   padding: 0 16px;
-  border-radius: 6px;
-  background: var(--card);
   font-size: 15px;
 }
 
-.danmaku-box .muted {
+.danmaku-head span {
+  color: var(--faint);
   font-size: 12px;
 }
 
-@media (max-width: 960px) {
-  .layout {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .right-container-inner {
-    position: static;
-  }
-  .up-panel-container {
-    height: auto;
-  }
-}
-
-.intro,
-.meta,
-.next {
-  min-width: 0;
-  padding: 16px 18px;
-  border-radius: var(--radius);
-  background: var(--card);
-}
-
-.intro h2 {
-  margin: 0 0 8px;
-  font-size: 17px;
-}
-
-.intro p,
-.intro li {
-  font-size: 14px;
-  line-height: 1.7;
-}
-
-.intro p {
-  margin: 0 0 8px;
-}
-
-.intro ol {
-  margin: 0 0 8px;
-  padding-left: 20px;
-}
-
-.intro .muted {
+.danmaku-box ul {
+  max-height: 196px;
   margin: 0;
+  padding: 0 8px 8px;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.danmaku-box li {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr) auto;
+  gap: 8px;
+  padding: 5px 8px;
+  color: var(--muted);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.d-time,
+.d-sent {
+  color: var(--faint);
+  font-variant-numeric: tabular-nums;
+}
+
+.d-text {
+  overflow: hidden;
+  color: var(--ink);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.player-slot {
+  border-radius: 6px;
+  overflow: hidden;
 }
 
 .player {
   position: relative;
   overflow: hidden;
-  border-radius: var(--radius);
   background: #000;
   aspect-ratio: 16 / 9;
 }
@@ -241,7 +252,6 @@ a {
   position: fixed;
   inset: 0;
   z-index: 50;
-  border-radius: 0;
   aspect-ratio: auto;
 }
 
@@ -261,7 +271,7 @@ a {
   align-items: center;
   gap: 12px;
   padding: 18px 14px 10px;
-  background: linear-gradient(to top, rgba(0, 0, 0, 0.6), transparent);
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.55), transparent);
   color: #fff;
 }
 
@@ -302,53 +312,23 @@ a {
   white-space: nowrap;
 }
 
-.player-label {
-  position: absolute;
-  top: 10px;
-  left: 12px;
-  padding: 2px 8px;
-  border-radius: 6px;
-  background: rgba(0, 0, 0, 0.45);
-  color: rgba(255, 255, 255, 0.85);
-  font-size: 12px;
-  pointer-events: none;
-}
-
-.player-title {
-  position: absolute;
-  top: 38%;
-  left: 50%;
-  width: 80%;
-  transform: translate(-50%, -50%);
-  color: rgba(255, 255, 255, 0.92);
-  font-size: clamp(16px, 3.2vw, 30px);
-  font-weight: 700;
-  line-height: 1.35;
-  text-align: center;
-  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.4);
-  pointer-events: none;
-}
-
+/* B 站的 AI 字幕：白字黑边，没有底框 */
 .caption {
   position: absolute;
-  bottom: 64px;
+  bottom: 62px;
   left: 50%;
   max-width: 90%;
   transform: translateX(-50%);
-  padding: 4px 12px;
-  border-radius: 6px;
-  background: rgba(0, 0, 0, 0.6);
   color: #fff;
-  font-size: clamp(13px, 2vw, 18px);
-  line-height: 1.5;
+  font-size: clamp(14px, 2vw, 22px);
+  font-weight: 600;
+  line-height: 1.4;
   text-align: center;
+  text-shadow: 0 0 2px #000, 0 0 2px #000, 1px 1px 2px #000;
   pointer-events: none;
 }
 
-.meta {
-  min-height: 92px;
-}
-
+/* 和右栏的 UP 主信息一样高，播放器的顶边和卡片的顶边齐平，和 B 站一样 */
 @media (min-width: 961px) {
   .meta {
     height: 92px;
@@ -358,24 +338,30 @@ a {
 .meta h1 {
   margin: 0 0 8px;
   font-size: 20px;
+  font-weight: 500;
   line-height: 1.4;
 }
 
 .meta-row {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
   gap: 8px 16px;
-  color: var(--muted);
+  color: var(--faint);
   font-size: 13px;
+}
+
+.toolbar {
+  display: flex;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--line);
 }
 
 .toggle {
   display: flex;
   align-items: center;
   gap: 6px;
-  margin-left: auto;
-  color: var(--ink);
+  color: var(--muted);
+  font-size: 13px;
   cursor: pointer;
 }
 
@@ -383,16 +369,59 @@ a {
   accent-color: var(--pink);
 }
 
+.desc p {
+  margin: 0 0 12px;
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1.8;
+  white-space: pre-line;
+}
+
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.tags span {
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--soft);
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.next {
+  padding: 12px 14px;
+  border-radius: 6px;
+  background: var(--soft);
+}
+
 .next-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
   margin-bottom: 10px;
   font-size: 15px;
-  font-weight: 600;
+}
+
+.next-head span {
+  color: var(--faint);
+  font-size: 12px;
+}
+
+.next-item + .next-item {
+  margin-top: 12px;
 }
 
 .next-card {
   display: flex;
-  gap: 12px;
+  gap: 10px;
   text-decoration: none;
+}
+
+.next-item.current .next-title {
+  color: var(--blue);
 }
 
 .next-thumb {
@@ -400,17 +429,19 @@ a {
   flex: none;
   align-items: flex-end;
   justify-content: flex-end;
-  width: 160px;
+  width: 140px;
   aspect-ratio: 16 / 9;
-  padding: 6px;
-  border-radius: 8px;
-  background: linear-gradient(135deg, #0f172a, #1e3a8a);
-  color: #fff;
-  font-size: 12px;
+  padding: 4px;
+  border-radius: 6px;
+  background: center / cover no-repeat #ddd;
 }
 
-.next-thumb[data-kind='pork'] {
-  background: linear-gradient(135deg, #431407, #9a3412);
+.next-thumb span {
+  padding: 0 4px;
+  border-radius: 3px;
+  background: rgba(0, 0, 0, 0.55);
+  color: #fff;
+  font-size: 11px;
 }
 
 .next-body {
@@ -421,17 +452,17 @@ a {
 }
 
 .next-title {
-  font-size: 15px;
-  font-weight: 500;
+  font-size: 14px;
   line-height: 1.45;
 }
 
-.next-card:hover .next-title {
+a.next-card:hover .next-title {
   color: var(--blue);
 }
 
 .next-status {
-  margin-top: 10px;
+  margin-top: 6px;
+  font-size: 12px;
 }
 
 .linkish {
@@ -440,6 +471,50 @@ a {
   background: none;
   color: var(--blue);
   font: inherit;
+  cursor: pointer;
+}
+
+/* 指向页面上真实元素的提示，只出现两次 */
+.guide {
+  position: fixed;
+  z-index: 60;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  width: 280px;
+  padding: 10px 10px 10px 14px;
+  border-radius: 8px;
+  background: var(--ink);
+  color: #fff;
+  font-size: 13px;
+  line-height: 1.6;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18);
+}
+
+.guide::after {
+  content: '';
+  position: absolute;
+  border: 7px solid transparent;
+}
+
+.guide-left::after {
+  top: 16px;
+  right: -14px;
+  border-left-color: var(--ink);
+}
+
+.guide-top::after {
+  bottom: -14px;
+  right: 28px;
+  border-top-color: var(--ink);
+}
+
+.guide button {
+  flex: none;
+  padding: 2px;
+  border: 0;
+  background: none;
+  color: rgba(255, 255, 255, 0.7);
   cursor: pointer;
 }
 
@@ -457,7 +532,7 @@ a {
   width: min(440px, 100%);
   padding: 20px;
   border-radius: 14px;
-  background: var(--card);
+  background: var(--bg);
   box-shadow: 0 12px 40px rgba(0, 0, 0, 0.2);
 }
 
@@ -481,7 +556,7 @@ a {
   padding: 8px 14px;
   border: 1px solid var(--line);
   border-radius: 8px;
-  background: var(--card);
+  background: var(--bg);
   color: var(--ink);
   font: inherit;
   font-size: 14px;
@@ -495,16 +570,30 @@ a {
   color: #fff;
 }
 
+@media (max-width: 960px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 16px;
+  }
+  .up-panel-container {
+    height: auto;
+  }
+  .guide {
+    display: none;
+  }
+}
+
 @media (max-width: 640px) {
   .topbar {
     gap: 8px;
+    padding: 0 12px;
   }
-  .brand em {
+  .banner {
     display: none;
   }
   .topbar nav a,
   .topbar nav button {
-    padding: 6px 6px;
+    padding: 6px;
     font-size: 13px;
   }
   .caption {
@@ -513,11 +602,5 @@ a {
   .controls {
     gap: 8px;
     padding: 14px 10px 6px;
-  }
-  .next-thumb {
-    width: 120px;
-  }
-  .toggle {
-    margin-left: 0;
   }
 }

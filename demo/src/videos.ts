@@ -1,12 +1,13 @@
-import { agentIntro } from '../../eval/fixtures/agent-intro';
-import { braisedPork } from '../../eval/fixtures/braised-pork';
 import { buildFixture, type BuiltFixture } from '../../eval/fixtures/build';
+import { formatTime } from '../../src/core/transcript/captions';
 import type { CaptionLine } from '../../src/core/types';
+import { gitUndo } from './content/gitUndo';
+import { jsPits } from './content/jsPits';
 
 /**
- * What the scripted model "writes" for one fixture block. Everything here is
- * prepared by hand from the block's own words; the pipeline still decides how
- * blocks are cut into chunks, scores grounding, and picks the highlights.
+ * What the scripted model "writes" for one block of the video. Everything here is prepared by
+ * hand from the block's own words; the extension still streams it onto the progress bar, checks
+ * the citations and picks the highlights the way it does with a real model.
  */
 export interface BlockNote {
   title: string;
@@ -24,226 +25,244 @@ export interface PreparedAnswer {
   answer: string;
 }
 
+export interface Uploader {
+  name: string;
+  fans: string;
+  sign: string;
+}
+
 export interface DemoVideo {
   bvid: string;
   aid: number;
   cid: number;
   owner: string;
   media: string;
+  cover: string;
   built: BuiltFixture;
   notes: Record<string, BlockNote>;
   /** What Bilibili's own AI summary says about the video (shown without a key). */
   official: string;
   digest: { tldr: string; takeaways: string[]; chapters: Array<{ block: string; title: string; summary: string }> };
-  /** Answer to "有没有提到具体的数据或例子？", one of the overlay's suggested questions. */
   answers: PreparedAnswer[];
+  /** The rest of a video page: numbers under the title, description, tags, the danmaku list. */
+  page: { views: string; danmakuCount: number; date: string; desc: string; tags: string[]; danmaku: Array<{ time: number; text: string; sent: string }> };
 }
+
+export const UPLOADER: Uploader = { name: '阿柚的代码角落', fans: '3.4万粉丝', sign: '写点前端，踩过的坑都在这儿' };
+
+/** Where a block starts, as m:ss, for the description's timestamps and the danmaku. */
+const at = (built: BuiltFixture, block: string) => formatTime(built.spans.get(block)!.start);
+const sec = (built: BuiltFixture, block: string, offset = 2) => Math.round(built.spans.get(block)!.start + offset);
+
+const jsBuilt = buildFixture(jsPits);
+const gitBuilt = buildFixture(gitUndo);
 
 export const DEMO_VIDEOS: DemoVideo[] = [
   {
-    bvid: 'BV1dryAgent1',
+    bvid: 'BV1dryJsPit1',
     aid: 9001,
     cid: 90011,
-    owner: '示例UP · 代码',
-    media: 'media/agent-intro.mp4',
-    built: buildFixture(agentIntro),
-    official: '介绍 Agent 的定义与 ReAct 循环，讲解函数调用、工具设计、短期与长期记忆、混合检索，并强调评测集和成本控制的重要性。',
+    owner: UPLOADER.name,
+    media: 'media/js-pits.mp4',
+    cover: 'media/js-pits.jpg',
+    built: jsBuilt,
+    official: 'UP 主讲解 JavaScript 新手常见的六个问题：0.1+0.2 的精度、== 与 === 的区别、typeof null、sort 默认排序、map 配合 parseInt，以及循环中 var 的作用域，并给出对应的正确写法。',
     notes: {
-      greet: { title: '开场寒暄', summary: 'UP 主打招呼，聊了几句天气和感冒，然后进入正题。', importance: 1 },
-      definition: {
-        title: 'Agent 的定义',
-        summary: 'Agent 等于大模型加上一个循环，再加上工具：大模型决定下一步做什么，循环把结果喂回给模型，工具负责执行动作。',
-        keyPoints: ['单独一个大模型只能一问一答，没法自己去查资料', '有了循环，模型能根据中间结果改主意'],
+      greet: { title: '开场寒暄', summary: '阿柚打招呼，说这期是应评论区的要求，讲新手最容易踩的六个坑。', importance: 1 },
+      float: {
+        title: '0.1 + 0.2 不等于 0.3',
+        summary: '0.1 加 0.2 的结果是 0.30000000000000004；所有用二进制存小数的语言都这样。比较小数要看差是否小于 Number.EPSILON，算钱就换成分，全部用整数。',
+        keyPoints: ['不是 JS 独有的问题', '比较小数别直接用等号'],
         importance: 5
       },
-      react: {
-        title: 'ReAct：推理加行动',
-        summary: '模型先写一段思考，再选一个工具和参数；程序执行工具，把观察结果拼回上下文，一轮一轮直到信息够了再给最终答案。',
-        keyPoints: ['ReAct 的论文是二零二二年发的', '现在几乎所有 Agent 框架的核心循环都是这个结构'],
-        importance: 5
-      },
-      sponsor: { title: '云服务器广告', summary: '插播赞助商某某云服务器：新用户首年九十九元，评论区置顶有优惠码。', importance: 1 },
-      'function-calling': {
-        title: '用函数调用代替正则解析',
-        summary: '早期 ReAct 让模型用文本输出动作再用正则解析，经常失败；现在把工具写成 JSON Schema 传给模型，模型直接返回结构化的工具名和参数。',
-        keyPoints: ['OpenAI、Claude、通义、DeepSeek 都支持 function calling'],
-        importance: 5
-      },
-      'tool-design': {
-        title: '设计工具的三个经验',
-        summary: '工具描述要写清楚什么时候该用，返回结果要短，参数尽量少。',
-        keyPoints: ['模型是靠描述来选工具的', '返回太长上下文很快就爆了', '能用默认值就用默认值'],
+      equal: {
+        title: '永远用三个等号',
+        summary: "两个等号会先转换类型再比较：空字符串 == 0、'0' == false 都是 true。三个等号不转换类型，类型不一样直接是 false。",
         importance: 4
       },
-      repeat1: { title: '重复强调三点', summary: '把工具设计的三点经验又重复说了一遍。', importance: 1 },
-      memory: {
-        title: '短期记忆和长期记忆',
-        summary: '短期记忆是当前对话的上下文窗口，满了要压缩成摘要；长期记忆存在外部，比如向量数据库，需要时检索出来放进上下文，本质上就是 RAG。',
+      ad: { title: '随手卡片广告', summary: '插播赞助商随手卡片：记代码片段的笔记工具，新用户前三个月免费，链接在评论区置顶。', importance: 1 },
+      typeof: { title: 'typeof null 是 object', summary: 'typeof null 得到 object，这是 JS 第一个版本留下来的老问题，一直没改；判断 null 直接用 === null。', importance: 4 },
+      sort: {
+        title: 'sort 默认按字符串排',
+        summary: '[10, 9, 1].sort() 排出来是 [1, 10, 9]：sort 默认把元素转成字符串逐个字符比较。要传比较函数，a - b 从小到大，b - a 从大到小。阿柚写排行榜时分数一过十就乱了。',
+        keyPoints: ['这是阿柚踩了三年的坑'],
         importance: 5
       },
-      rag: {
-        title: '混合检索比纯向量稳',
-        summary: '专有名词、人名、数字这类内容用关键词检索 BM25 更准；关键词和向量各召回一批，用 RRF 倒数排名融合，最后可以再接重排模型。',
-        importance: 4
-      },
-      eval: {
-        title: '先建评测集',
-        summary: '没有评测集就不知道改了提示词之后是变好还是变差；先手工标注五十条真实问题，每次改动都跑一遍。',
-        keyPoints: ['看召回率、答案准确率和平均调用次数'],
+      'sort-again': { title: '重复：sort 要传比较函数', summary: '把“sort 要传比较函数”又说了一遍。', importance: 1 },
+      parseint: {
+        title: 'map 加 parseInt 出 NaN',
+        summary: "['1', '2', '3'].map(parseInt) 得到 [1, NaN, NaN]：map 给回调传了下标，parseInt 把它当成进制。改用 map(Number)，或者写箭头函数只传元素。",
         importance: 5
       },
-      cost: {
-        title: '大小模型级联省钱',
-        summary: 'Agent 一轮可能调用模型五六次，比普通问答贵好几倍；便宜的小模型做路由和初筛，只有难的步骤才交给大模型。',
-        importance: 4
+      interview: { title: '面试找楼的经历', summary: '阿柚讲去年面试时在园区绕了二十分钟才找到楼，和内容无关。', importance: 1 },
+      'var-loop': {
+        title: '循环里的 var 打印三个 3',
+        summary: 'for 循环用 var 声明 i，setTimeout 打印出三个 3，因为 var 没有块级作用域，回调拿到的是同一个 i；换成 let，打印 0、1、2。',
+        importance: 5
       },
-      outro: { title: '结尾求三连', summary: '求一键三连，下期再见。', importance: 1 }
+      outro: { title: '结尾求三连', summary: '求一键三连，预告下期讲 git 的后悔药。', importance: 1 }
     },
     digest: {
-      tldr: 'Agent = 大模型 + 循环 + 工具；讲了 ReAct、函数调用、工具设计、记忆与混合检索，以及评测和成本。',
+      tldr: 'JS 新手常踩的 6 个坑：浮点数精度、两个等号、typeof null、sort 默认按字符串排、map 加 parseInt、循环里的 var。',
       takeaways: [
-        'Agent 由大模型、循环和工具组成，循环让模型能根据中间结果改主意',
-        'ReAct：先思考，再调用工具，把观察结果喂回模型，循环到信息足够',
-        '用 function calling 返回结构化的工具调用，代替正则解析文本',
-        '工具描述写清楚、返回结果要短、参数要少',
-        '检索用 BM25 + 向量混合召回，再用 RRF 融合',
-        '先手工标注评测集，每次改动都跑一遍'
+        '0.1 + 0.2 不等于 0.3，比较小数看差值，算钱用整数',
+        '永远用三个等号，两个等号会偷偷转换类型',
+        'typeof null 是 object，判断 null 用 === null',
+        'sort 一定要传比较函数，不然按字符串排',
+        "map(parseInt) 会把下标当进制，改用 map(Number)",
+        '循环里用 let，不用 var'
       ],
       chapters: [
-        { block: 'definition', title: 'Agent 与 ReAct', summary: 'Agent 的定义和 ReAct 循环' },
-        { block: 'function-calling', title: '函数调用与工具设计', summary: '为什么用函数调用，工具怎么设计' },
-        { block: 'memory', title: '记忆与检索', summary: '短期/长期记忆，以及混合检索' },
-        { block: 'eval', title: '评测与成本', summary: '先建评测集，用大小模型级联省钱' }
+        { block: 'float', title: '浮点数和等号', summary: '0.1 + 0.2，两个等号和三个等号' },
+        { block: 'typeof', title: 'typeof 和 sort', summary: 'typeof null，sort 的默认排序' },
+        { block: 'parseint', title: 'map 和 parseInt', summary: '为什么出 NaN' },
+        { block: 'var-loop', title: '循环里的 var', summary: 'var 和 let 的作用域' }
       ]
     },
     answers: [
       {
         match: /数据|数字|例子|举例/,
         answer:
-          '提到了几处具体的数字：\n\n- ReAct 的论文是二零二二年发的 {react}\n- 评测建议先手工标注五十条真实问题，每次改动都跑一遍 {eval}\n- Agent 一轮可能调用模型五六次，比普通问答贵好几倍 {cost}\n- 云服务器新用户首年九十九元 {sponsor}，不过这段是广告\n\n例子方面，UP 主用专有名词、人名、数字说明关键词检索 BM25 有时比向量检索更准 {rag}。'
+          "举了几个能直接跑出结果的例子：\n\n- 0.1 + 0.2 的结果是 0.30000000000000004 {float}\n- 空字符串 == 0、'0' == false 都是 true {equal}\n- [10, 9, 1].sort() 排出来是 [1, 10, 9] {sort}\n- ['1', '2', '3'].map(parseInt) 得到 [1, NaN, NaN] {parseint}\n- 循环里用 var，setTimeout 打印出三个 3 {var-loop}"
       },
       {
-        match: /ReAct|推理加行动/i,
-        answer:
-          'ReAct 就是“推理加行动” {react}：\n\n1. 模型先写一段思考，再选一个工具和参数；\n2. 程序执行工具，把观察结果拼回上下文；\n3. 模型接着思考，一轮一轮下去，直到认为信息够了才给最终答案。\n\nUP 主还提到，现在几乎所有 Agent 框架的核心循环都是这个结构 {react}。'
+        match: /sort|排序|排行/i,
+        answer: 'sort 默认会把每个元素转成字符串，再一个字符一个字符地比，所以 [10, 9, 1].sort() 得到 [1, 10, 9] {sort}。要传比较函数：(a, b) => a - b 从小到大，(a, b) => b - a 从大到小 {sort}。后面还有一段把这点又说了一遍，可以跳过 {sort-again}。'
       },
       {
-        match: /检索|RAG|BM25|向量|RRF/i,
-        answer:
-          '视频的建议是别只做向量检索：\n\n- 专有名词、人名、数字这类内容，关键词检索 BM25 反而更准 {rag}\n- 比较稳的做法是混合检索：关键词和向量各召回一批，用 RRF 倒数排名融合，最后可以再接一个重排模型 {rag}\n\n前面讲记忆时也提到，长期记忆存在向量数据库里、需要时检索出来，本质上就是 RAG {memory}。'
+        match: /parseInt|NaN/i,
+        answer: "map 会给回调传三个参数：元素、下标和整个数组，parseInt 正好把第二个参数当成进制，所以 ['1', '2', '3'].map(parseInt) 得到 [1, NaN, NaN] {parseint}。改成 map(Number)，或者写成 (s) => parseInt(s) 只传元素 {parseint}。"
       },
       {
-        match: /评测|变好|变差|提示词|prompt/i,
-        answer:
-          '靠评测集 {eval}：\n\n- 先手工标注五十条真实问题，记录每条的正确答案在哪里；\n- 每次改动都跑一遍，看召回率、答案准确率和平均调用次数。\n\nUP 主说这是最容易被忽略的一点，没有评测集就不知道改了提示词之后是变好了还是变差了 {eval}。'
+        match: /0\.1|小数|浮点|精度|算钱/,
+        answer: '0.1 + 0.2 的结果是 0.30000000000000004 {float}。所有用二进制存小数的语言都这样；比较两个小数看差是否小于 Number.EPSILON，算钱就全部换成分，用整数算 {float}。'
       },
       {
-        match: /成本|花费|省钱|便宜|贵/,
-        answer: '用大小模型级联 {cost}：便宜的小模型做路由和初筛，只有难的步骤才交给大模型。原因是 Agent 一轮可能调用模型五六次，比普通问答贵好几倍 {cost}。'
+        match: /==|等号|类型转换/,
+        answer: "两个等号会先转换类型再比较，空字符串 == 0、'0' == false 都是 true {equal}。UP 主的建议是永远用三个等号，类型不一样直接是 false {equal}。"
       },
       {
-        match: /工具.*(设计|怎么写)|设计.*工具/,
-        answer: '视频给了三个经验 {tool-design}：\n\n1. 工具描述要写清楚什么时候该用，模型是靠描述来选工具的；\n2. 返回结果要短，只返回模型需要的信息，不然上下文很快就爆了；\n3. 参数尽量少，能用默认值就用默认值。\n\n后面还有一段把这三点又重复了一遍，可以跳过 {repeat1}。'
+        match: /var|let|setTimeout|作用域|循环/i,
+        answer: 'var 没有块级作用域，循环里三个 setTimeout 回调拿到的是同一个 i，执行时循环已经结束，所以打印三个 3 {var-loop}。换成 let，每一轮都有自己的 i，打印 0、1、2 {var-loop}。'
       },
       {
-        match: /赞助|广告|服务器/,
-        answer: '赞助商是某某云服务器：新用户首年九十九元，两核四 G、带宽五兆，评论区置顶有专属链接，用优惠码还能再打八折 {sponsor}。这一段是广告，可以直接跳过。'
+        match: /typeof|null/i,
+        answer: 'typeof null 的结果是 object，这是 JS 第一个版本留下来的老问题，为了不搞坏已有的网页一直没改；判断 null 直接写 === null {typeof}。'
+      },
+      {
+        match: /赞助|广告|随手卡片/,
+        answer: '赞助商是随手卡片，一个记笔记的小工具：看到有用的代码片段按快捷键存成卡片，可以按标签找回来；新用户前三个月免费，链接在评论区置顶 {ad}。这一段是广告，可以跳过。'
       }
-    ]
+    ],
+    page: {
+      views: '2.3万',
+      danmakuCount: 412,
+      date: '2026-11-20 21:05',
+      desc: `评论区点名要的新手踩坑合集。\n${at(jsBuilt, 'float')} 0.1 + 0.2\n${at(jsBuilt, 'equal')} 两个等号和三个等号\n${at(jsBuilt, 'typeof')} typeof null\n${at(jsBuilt, 'sort')} sort 默认排序\n${at(jsBuilt, 'parseint')} map + parseInt\n${at(jsBuilt, 'var-loop')} 循环里的 var\n本期赞助：随手卡片`,
+      tags: ['JavaScript', '前端', '编程入门', '踩坑', '学习'],
+      danmaku: [
+        { time: sec(jsBuilt, 'greet', 3), text: '来了来了', sent: '11-20 21:06' },
+        { time: sec(jsBuilt, 'float', 14), text: '0.1+0.2 经典', sent: '11-20 21:10' },
+        { time: sec(jsBuilt, 'float', 20), text: '0.30000000000000004 背下来了', sent: '11-21 08:31' },
+        { time: sec(jsBuilt, 'equal', 22), text: '我只用三个等号', sent: '11-21 12:02' },
+        { time: sec(jsBuilt, 'ad', 2), text: '恰饭了恰饭了', sent: '11-20 21:15' },
+        { time: sec(jsBuilt, 'ad', 4), text: `空降 ${at(jsBuilt, 'typeof')}`, sent: '11-20 22:40' },
+        { time: sec(jsBuilt, 'sort', 18), text: '第四个我也踩过', sent: '11-21 09:17' },
+        { time: sec(jsBuilt, 'sort', 36), text: '排行榜那个太真实了', sent: '11-22 19:44' },
+        { time: sec(jsBuilt, 'sort-again', 6), text: '知道了知道了', sent: '11-21 13:25' },
+        { time: sec(jsBuilt, 'parseint', 10), text: '这题面试真考过', sent: '11-23 10:03' },
+        { time: sec(jsBuilt, 'interview', 8), text: '找楼哈哈哈哈', sent: '11-21 23:51' },
+        { time: sec(jsBuilt, 'var-loop', 30), text: '现在还有人用 var 吗', sent: '11-22 07:12' },
+        { time: sec(jsBuilt, 'outro', 6), text: '三连了，等 git 那期', sent: '11-20 21:30' }
+      ]
+    }
   },
   {
-    bvid: 'BV1dryPork01',
+    bvid: 'BV1dryGitUn1',
     aid: 9002,
     cid: 90021,
-    owner: '示例UP · 厨房',
-    media: 'media/braised-pork.mp4',
-    built: buildFixture(braisedPork),
-    official: '家常红烧肉做法：选五层五花肉，冷水焯水后温水冲洗，小火炒糖色，加开水炖一小时，最后大火收汁，并分享土豆、加醋等防腻技巧。',
+    owner: UPLOADER.name,
+    media: 'media/git-undo.mp4',
+    cover: 'media/git-undo.jpg',
+    built: gitBuilt,
+    official: 'UP 主演示 git 中撤销操作的四种方法：用 commit --amend 修改上一次提交，用 reset --soft 撤回提交并保留改动，用 restore 还原文件，以及通过 reflog 恢复误删的分支。',
     notes: {
-      intro: { title: '开场寒暄', summary: '老王打招呼，说评论区好多人催更红烧肉。', importance: 1 },
-      'choose-meat': {
-        title: '选五层五花肉',
-        summary: '选肥瘦相间、分得很清楚的五层五花肉，肉皮要薄，用手按一下回弹快的比较新鲜。',
-        keyPoints: ['一斤半左右够一家三口吃'],
+      greet: { title: '开场寒暄', summary: '阿柚打招呼，说这期讲 git 操作错了的四个后悔药。', importance: 1 },
+      amend: {
+        title: 'commit --amend 补救上一个提交',
+        summary: '漏了文件或提交信息写错：先 add 漏掉的文件，再 git commit --amend，改动合进上一个提交，还能改提交信息。已经推到远端的提交别这么改，要强制推送，会坑到别人。',
         importance: 5
       },
-      blanch: {
-        title: '冷水下锅焯水',
-        summary: '肉切成三厘米左右的方块，冷水下锅，放姜和料酒，水开后再煮两分钟，撇干净血沫；捞出用温水冲洗。',
-        keyPoints: ['千万别用冷水冲，冷水一激肉会发紧，后面就炖不烂了'],
+      soft: { title: 'reset --soft 撤回提交', summary: 'git reset --soft HEAD~1 撤回上一个提交，改动都还在暂存区，一行代码都不会丢；git status 能看到文件都还在。', importance: 5 },
+      restore: { title: 'restore 丢掉文件的改动', summary: 'git restore 加文件名，把这个文件恢复到上次提交的样子；这个操作真的会丢改动，回车之前想清楚。', importance: 4 },
+      story: { title: '实习时手滑的经历', summary: '阿柚讲实习时手滑 restore 掉一个下午的代码，加班重写到十一点。', importance: 1 },
+      reflog: {
+        title: 'reflog 找回删掉的分支',
+        summary: 'git branch -D 删掉分支后提交还在，只是没有名字指着它；用 git reflog 找到提交编号，再 git branch 分支名 编号，分支就回来了。reflog 默认保留九十天。',
         importance: 5
       },
-      story: { title: '学厨往事', summary: '回忆刚学厨时焯了一个礼拜的肉，还有当年的工资和宿舍。', importance: 1 },
-      sugar: {
-        title: '炒糖色',
-        summary: '少量油加三十克冰糖小火慢炒，炒到枣红色、冒小泡泡时马上下肉。',
-        keyPoints: ['火大了糖会发苦', '颜色太浅又上不了色'],
-        importance: 5
-      },
-      stew: {
-        title: '调味和炖煮',
-        summary: '加生抽、老抽、八角、桂皮、香叶，再加没过肉的开水，大火烧开转小火，盖上盖子炖一个小时。',
-        keyPoints: ['一定要加开水，加冷水肉会变柴'],
-        importance: 5
-      },
-      repeat: { title: '重复：要加开水', summary: '把“一定要加开水”又说了三遍。', importance: 1 },
-      ad: { title: '铸铁锅广告', summary: '推荐某某牌铸铁锅，旗舰店买锅送铲子，链接在简介里。', importance: 1 },
-      reduce: {
-        title: '大火收汁',
-        summary: '炖到筷子能轻松戳透就好了；开大火收汁，不停翻动防止糊锅，汤汁浓稠能挂在肉上就可以出锅。',
-        keyPoints: ['最后撒一点葱花点缀'],
-        importance: 5
-      },
-      tips: {
-        title: '防腻小技巧',
-        summary: '炖的时候放几块土豆或者鹌鹑蛋，能吸掉一部分油；收汁时加一点点醋能解腻提香，但别多。',
-        importance: 4
-      },
-      outro: { title: '结尾', summary: '求关注，预告下期做糖醋排骨。', importance: 1 }
+      outro: { title: '结尾求三连', summary: '提醒收藏，求一键三连。', importance: 1 }
     },
     digest: {
-      tldr: '红烧肉做法：选五层五花肉，冷水焯水后温水冲，炒糖色，加开水炖一个小时，最后大火收汁。',
+      tldr: 'git 提交错了的四个办法：commit --amend 补救上一个提交，reset --soft 撤回提交，restore 丢掉文件改动，reflog 找回删掉的分支。',
       takeaways: [
-        '选肥瘦相间的五层五花肉，肉皮要薄',
-        '冷水下锅焯水，捞出用温水冲，别用冷水',
-        '三十克冰糖小火炒到枣红色、冒小泡就下肉',
-        '加没过肉的开水，小火炖一个小时',
-        '筷子能戳透后大火收汁；怕腻可加土豆或一点醋'
+        '漏文件、写错提交信息：add 之后 git commit --amend',
+        '推到远端的提交别 amend，会要强制推送',
+        'git reset --soft HEAD~1 撤回提交，改动还在暂存区',
+        'git restore 文件名 会真的丢掉改动',
+        '分支删了用 git reflog 找编号，再建回来；reflog 保留九十天'
       ],
       chapters: [
-        { block: 'choose-meat', title: '选肉和焯水', summary: '五花肉怎么选，焯水的要点' },
-        { block: 'sugar', title: '炒糖色', summary: '火候和颜色' },
-        { block: 'stew', title: '调味和炖煮', summary: '香料、开水和时间' },
-        { block: 'reduce', title: '收汁和小技巧', summary: '判断熟度、收汁、防腻' }
+        { block: 'amend', title: '补救上一个提交', summary: 'commit --amend' },
+        { block: 'soft', title: '撤回提交', summary: 'reset --soft' },
+        { block: 'restore', title: '丢掉文件改动', summary: 'restore' },
+        { block: 'reflog', title: '找回删掉的分支', summary: 'reflog' }
       ]
     },
     answers: [
       {
-        match: /数据|数字|例子|举例|用量|多少/,
-        answer:
-          '提到的具体用量和时间：\n\n- 五花肉一斤半左右，够一家三口吃 {choose-meat}\n- 切成三厘米左右的方块，水开以后再煮两分钟 {blanch}\n- 冰糖三十克，小火炒到枣红色 {sugar}\n- 生抽一勺、老抽半勺，八角两个、香叶两片，小火炖一个小时 {stew}'
+        match: /数据|数字|例子|举例/,
+        answer: '具体数字有两个：撤回提交用的是 HEAD~1，也就是往回一个提交 {soft}；reflog 默认保留九十天，所以删掉的分支三个月内都还能找回来 {reflog}。'
       },
       {
-        match: /糖色|发苦|苦/,
-        answer: '关键是小火 {sugar}：锅里放少量油，加三十克冰糖小火慢炒，炒到冰糖化开、颜色变成枣红色、冒小泡泡时马上下肉。火大了糖会发苦，颜色太浅又上不了色，这一步要盯紧 {sugar}。'
+        match: /amend|提交信息|漏/i,
+        answer: '先把漏掉的文件 add 进来，再 git commit --amend，这次的改动会合进上一个提交，还能顺便改提交信息 {amend}。已经推到远端的提交别这么改，不然要强制推送，会坑到别人 {amend}。'
       },
       {
-        match: /开水|冷水|温水/,
-        answer: '视频里有两处讲水温：\n\n- 焯完水捞出来要用温水冲，千万别用冷水，冷水一激肉会发紧，后面就炖不烂了 {blanch}\n- 炖的时候要加开水、没过肉，加冷水肉会变柴 {stew}'
+        match: /reset|soft|撤回/i,
+        answer: '用 git reset --soft HEAD~1：上一个提交没了，但改动都还在暂存区里，一行代码都不会丢 {soft}。视频里接着用 git status 看了一下，文件都还在 {soft}。'
       },
       {
-        match: /多久|炖好|熟了|时间/,
-        answer: '大火烧开后转小火，盖上盖子炖一个小时 {stew}。判断标准是用筷子能轻松戳透，然后开大火收汁 {reduce}。'
+        match: /restore|丢|还原/i,
+        answer: 'git restore 加文件名，就能把这个文件恢复到上次提交的样子 {restore}。这个操作是真的会丢改动的，UP 主提醒回车之前想清楚 {restore}。'
       },
       {
-        match: /腻|油/,
-        answer: '视频给了两个办法 {tips}：\n\n- 炖的时候放几块土豆或鹌鹑蛋一起炖，能吸掉一部分油；\n- 收汁时加一点点醋，能解腻提香，但别多，多了就酸了。'
+        match: /reflog|分支|找回|删/i,
+        answer: '分支用 git branch -D 删掉以后，提交其实还在，只是没有名字指着它 {reflog}。用 git reflog 找到那个提交的编号，再 git branch 分支名 编号，分支就回来了；reflog 默认保留九十天 {reflog}。'
       },
       {
-        match: /香料|八角|桂皮|调料/,
-        answer: '香料是八角两个、桂皮一小块、香叶两片，调味用一勺生抽、半勺老抽 {stew}。'
+        match: /推送|远端|push/i,
+        answer: '已经推到远端的提交别用 amend 改，不然要强制推送，会坑到别人 {amend}。'
       }
-    ]
+    ],
+    page: {
+      views: '1.1万',
+      danmakuCount: 156,
+      date: '2026-11-27 20:30',
+      desc: `上期说好的 git 后悔药。\n${at(gitBuilt, 'amend')} commit --amend\n${at(gitBuilt, 'soft')} reset --soft\n${at(gitBuilt, 'restore')} restore\n${at(gitBuilt, 'reflog')} reflog 找回分支`,
+      tags: ['git', '编程入门', '程序员', '后悔药'],
+      danmaku: [
+        { time: sec(gitBuilt, 'greet', 3), text: '来了', sent: '11-27 20:31' },
+        { time: sec(gitBuilt, 'amend', 10), text: 'amend 天天用', sent: '11-27 20:40' },
+        { time: sec(gitBuilt, 'amend', 26), text: '推过的别 amend 记住了', sent: '11-28 09:12' },
+        { time: sec(gitBuilt, 'soft', 12), text: 'soft 是真救命', sent: '11-27 21:03' },
+        { time: sec(gitBuilt, 'restore', 8), text: 'restore 之前先 stash 一下', sent: '11-28 13:30' },
+        { time: sec(gitBuilt, 'story', 6), text: '组长笑了一个礼拜哈哈哈', sent: '11-27 22:18' },
+        { time: sec(gitBuilt, 'reflog', 14), text: 'reflog 救过我的命', sent: '11-28 00:47' },
+        { time: sec(gitBuilt, 'reflog', 30), text: '九十天，学到了', sent: '11-29 11:06' },
+        { time: sec(gitBuilt, 'outro', 4), text: '收藏了', sent: '11-27 20:58' }
+      ]
+    }
   }
 ];
 
@@ -255,7 +274,7 @@ export function videoByTitle(text: string): DemoVideo | undefined {
   return DEMO_VIDEOS.find((v) => text.includes(v.built.video.title));
 }
 
-/** The fixture block a moment of the video belongs to (gaps between blocks count as the next block). */
+/** The block a moment of the video belongs to (gaps between blocks count as the next block). */
 export function blockAt(v: DemoVideo, time: number): string {
   let last = '';
   for (const [id, span] of v.built.spans) {

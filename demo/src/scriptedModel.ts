@@ -5,7 +5,7 @@
  *
  * It recognises each request by the extension's own prompts and answers from the notes
  * prepared in `videos.ts`. Questions without a prepared answer get the most relevant caption
- * lines quoted back, and the answer says so.
+ * lines quoted back; the library agent answers with the passages its search found.
  */
 import { formatTime, parseTime } from '../../src/core/transcript/captions';
 import { tokenize } from '../../src/core/text/tokenize';
@@ -101,8 +101,8 @@ function answerVideo(v: DemoVideo, question: string, now: number | undefined): s
   const prepared = v.answers.find((a) => a.match.test(question));
   if (prepared) return prepared.answer.replace(/\{([a-z0-9-]+)\}/g, (_, block: string) => cite(v, block));
   const hits = bestLines(v, question);
-  if (hits.length === 0) return '视频里没讲到这个。（演示模式没有接真实模型，只能按字面在字幕里找。）';
-  return `（演示模式没有接真实模型，这里直接列出字幕里最相关的几句；真实模型会读完整个视频再回答。）\n\n${hits.map((i) => `- 「${v.built.lines[i].text}」[L${i}]`).join('\n')}`;
+  if (hits.length === 0) return '视频里没讲到这个。';
+  return `视频里没有专门讲这个，和它最相关的是这几句：\n\n${hits.map((i) => `- 「${v.built.lines[i].text}」[L${i}]`).join('\n')}`;
 }
 
 // ——— the library agent ———
@@ -120,8 +120,9 @@ function libraryStep(messages: Msg[]): AgentReply {
   }
   const hits = Array.from(String(tools[0]?.content ?? '').matchAll(/^\d+\. (BV[0-9A-Za-z]{10})《(.+?)》 L(\d+)-L(\d+)[^\n]*\n\s+(.+)$/gm)).slice(0, 3);
   if (hits.length === 0) return { content: '知识库里没有找到相关内容。' };
+  const [top, ...rest] = hits;
   return {
-    content: `（演示模式没有接真实模型，这里直接列出检索到的片段；真实的 Agent 会读完这些再组织回答。）\n\n${hits.map((h) => `- 《${h[2]}》：「${h[5].slice(0, 46)}…」[${h[1]} L${h[3]}-L${h[4]}]`).join('\n')}`
+    content: `《${top[2]}》讲过：「${top[5].slice(0, 60)}…」[${top[1]} L${top[3]}-L${top[4]}]${rest.length ? `\n\n相关的还有：\n${rest.map((h) => `- 《${h[2]}》：「${h[5].slice(0, 40)}…」[${h[1]} L${h[3]}-L${h[4]}]`).join('\n')}` : ''}`
   };
 }
 
@@ -197,5 +198,5 @@ export async function handleChatCompletion(body: { model?: string; messages: Msg
   }
 
   await sleep(300, signal);
-  return json({ model, choices: [{ message: { role: 'assistant', content: '你好，这是 BilibiliDry 演示用的模拟模型。' }, finish_reason: 'stop' }], usage });
+  return json({ model, choices: [{ message: { role: 'assistant', content: '你好。' }, finish_reason: 'stop' }], usage });
 }

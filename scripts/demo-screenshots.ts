@@ -19,12 +19,14 @@ async function main() {
   const browser = await chromium.launch({ executablePath: process.env.PW_CHROMIUM });
   try {
     const page = await (await browser.newContext({ viewport: { width: 1440, height: 860 }, deviceScaleFactor: 2 })).newPage();
-    await page.goto(`${origin}video/BV1dryAgent1/`);
+    // 页面上的两处提示只给第一次来的人看，截图里不要
+    await page.addInitScript(() => sessionStorage.setItem('bdry-demo:guides', '["analyze","skip"]'));
+    await page.goto(`${origin}video/BV1dryJsPit1/`);
     await waitPanel(page, 'B 站 AI 总结');
     await panel(page).screenshot({ path: path.join(OUT, 'official-summary.png') });
 
     await panel(page).locator('button', { hasText: '分析这个视频' }).click();
-    await waitPanel(page, 'Agent = 大模型 + 循环 + 工具');
+    await waitPanel(page, 'JS 新手常踩的 6 个坑');
 
     await panel(page).locator('nav button', { hasText: '问答' }).click();
     await panel(page).locator('button', { hasText: '有没有提到具体的数据或例子' }).click();

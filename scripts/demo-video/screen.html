@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<!-- 在线演示两期视频的录屏画面。scripts/demo-video/record.ts 先放进 window.__SCRIPT，再逐帧调用 renderAt(秒) 截图 -->
+<link rel="stylesheet" href="../../node_modules/@highlightjs/cdn-assets/styles/github.min.css">
+<script src="../../node_modules/@highlightjs/cdn-assets/highlight.min.js"></script>
+<style>
+  * { margin: 0; box-sizing: border-box; }
+  html, body { width: 1280px; height: 720px; overflow: hidden; background: #e9ebee; font-family: "PingFang SC", "Hiragino Sans GB", sans-serif; }
+  .win { position: absolute; inset: 18px 22px 22px; background: #fff; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,.12); overflow: hidden; display: flex; flex-direction: column; }
+  .bar { height: 38px; flex: none; display: flex; align-items: center; gap: 8px; padding: 0 14px; background: #f3f3f4; border-bottom: 1px solid #e2e2e4; font-size: 13px; color: #555; }
+  .dot { width: 12px; height: 12px; border-radius: 50%; }
+  .tab { margin-left: 16px; padding: 5px 14px; background: #fff; border: 1px solid #e2e2e4; border-bottom: none; border-radius: 6px 6px 0 0; color: #333; }
+  .mark { position: absolute; right: 34px; top: 52px; font-size: 18px; color: rgba(0,0,0,.18); font-weight: 600; z-index: 3; }
+  .editor { flex: 1; display: flex; font: 22px/1.55 "SF Mono", Menlo, monospace; overflow: hidden; }
+  .gutter { width: 56px; padding: 18px 12px 0 0; text-align: right; color: #b8bcc4; background: #fafafa; flex: none; white-space: pre; }
+  .code { flex: 1; padding: 18px 20px 0; white-space: pre; color: #24292e; }
+  .caret { display: inline-block; width: 2px; height: 1.1em; background: #333; vertical-align: -0.15em; }
+  .out { height: 232px; flex: none; border-top: 1px solid #e2e2e4; background: #fcfcfd; font: 20px/1.6 "SF Mono", Menlo, monospace; padding: 8px 20px; overflow: hidden; }
+  .out h6 { font: 600 12px "PingFang SC", sans-serif; color: #8a8f98; margin-bottom: 4px; letter-spacing: .05em; }
+  .out .line { color: #1f2328; }
+  .out .line::before { content: "› "; color: #b8bcc4; }
+  .term { flex: 1; background: #fbfbf8; font: 21px/1.55 "SF Mono", Menlo, monospace; padding: 16px 22px; color: #2b2b2b; white-space: pre-wrap; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; }
+  .prompt { color: #3a7d44; }
+  .prompt b { color: #1f5fa6; font-weight: normal; }
+  .ad { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 28px; padding: 46px 54px; background: #fff8ee; }
+  .ad h1 { font-size: 46px; color: #2b2b2b; }
+  .ad h1 small { display: block; font-size: 22px; color: #c07a1a; margin-top: 10px; font-weight: 500; }
+  .ad p { font-size: 22px; color: #555; margin-top: 26px; line-height: 1.7; }
+  .ad .cards { display: flex; flex-direction: column; gap: 16px; }
+  .ad .card { background: #fff; border-radius: 12px; box-shadow: 0 1px 6px rgba(0,0,0,.08); padding: 16px 20px; font-size: 18px; color: #333; }
+  .ad .card code { font: 17px "SF Mono", Menlo, monospace; color: #6a3fb5; }
+  /* 封面：录屏画面上压一行大字，像 UP 主自己做的封面 */
+  /* 封面会被缩到一百多像素宽，字要大到那时还认得出 */
+  .cover { position: absolute; left: 0; right: 0; bottom: 0; z-index: 5; padding: 40px 50px 44px; background: linear-gradient(to top, rgba(255,255,255,.97) 75%, rgba(255,255,255,0)); }
+  .cover b { display: block; font-size: 150px; line-height: 1.1; color: #1f2328; letter-spacing: -3px; }
+  .cover b em { font-style: normal; color: #e5484d; }
+  .cover span { display: inline-block; margin-top: 18px; padding: 6px 22px; border-radius: 10px; background: #ffd84d; font-size: 60px; font-weight: 700; color: #3a2f00; }
+  .ad .tag { display: inline-block; margin-top: 8px; font-size: 13px; background: #ffe7c2; color: #a2620e; padding: 2px 8px; border-radius: 4px; margin-right: 6px; }
+</style>
+</head>
+<body>
+<div class="mark" id="mark"></div>
+<div class="win">
+  <div class="bar"><span class="dot" style="background:#ff5f57"></span><span class="dot" style="background:#febc2e"></span><span class="dot" style="background:#28c840"></span><span class="tab" id="tab"></span></div>
+  <div id="body" style="flex:1;display:flex;flex-direction:column;min-height:0"></div>
+</div>
+<script>
+  const S = window.__SCRIPT;
+  document.getElementById('mark').textContent = '@' + S.owner;
+  document.getElementById('tab').textContent = S.file;
+  const body = document.getElementById('body');
+  const esc = (s) => s.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
+
+  // 和浏览器控制台一样显示 console.log 的参数：数组里的字符串带引号
+  function show(v, inner) {
+    if (Array.isArray(v)) return '[' + v.map((x) => show(x, true)).join(', ') + ']';
+    if (typeof v === 'string') return inner ? "'" + v + "'" : v;
+    return String(v);
+  }
+
+  // 每段代码真的运行一次，记下它打印出来的东西（setTimeout 里的也等它打印完）
+  async function runAll() {
+    for (const b of S.blocks) {
+      if (b.scene !== 'code' || !b.code) continue;
+      const lines = [];
+      const fakeConsole = { log: (...args) => lines.push(args.map((a) => show(a, false)).join(' ')) };
+      new Function('console', b.code)(fakeConsole);
+      await new Promise((r) => setTimeout(r, 50));
+      b.output = lines;
+    }
+  }
+  window.__ready = runAll();
+
+  const IDLE = {
+    js: { greet: '// 前端踩坑笔记 第 12 期\n// JS 新手必踩的 6 个坑\n', interview: '// 第 5 个坑：map + parseInt\n', outro: '// 下期：git 后悔药\n' }
+  };
+
+  function editor(code, caret, output) {
+    const lines = code.split('\n');
+    const html = hljs.highlight(code, { language: 'javascript' }).value;
+    return '<div class="editor"><div class="gutter">' + lines.map((_, i) => i + 1).join('\n') + '</div><div class="code">' + html + (caret ? '<span class="caret"></span>' : '') + '</div></div>' +
+      '<div class="out"><h6>输出</h6>' + (output || []).map((l) => '<div class="line">' + esc(l) + '</div>').join('') + '</div>';
+  }
+
+  function adSlide() {
+    return '<div class="ad"><div><h1>随手卡片<small>本期赞助</small></h1><p>看到有用的代码片段，按一下快捷键就存成一张卡片；按标签找回来。<br>新用户前三个月免费，链接在评论区置顶。</p></div>' +
+      '<div class="cards"><div class="card"><code>arr.sort((a, b) =&gt; a - b)</code><br><span class="tag">JS</span><span class="tag">踩坑</span></div>' +
+      '<div class="card"><code>0.1 + 0.2 !== 0.3</code><br><span class="tag">浮点数</span></div>' +
+      '<div class="card">异步：await 只能在 async 函数里用<br><span class="tag">上期</span></div></div></div>';
+  }
+
+  const PROMPT = '<span class="prompt">ayou@mac <b>login-page</b> % </span>';
+  function terminal(t) {
+    let html = '';
+    for (const b of S.blocks) {
+      if (!b.commands || t < b.start) continue;
+      const n = b.commands.length;
+      const slot = (b.end - b.start - 1.5) / n;
+      b.commands.forEach((c, i) => {
+        const at = b.start + 1 + i * slot;
+        if (t < at) return;
+        const typed = Math.min(c.cmd.length, Math.floor((t - at) * 14));
+        html += PROMPT + esc(c.cmd.slice(0, typed));
+        if (typed < c.cmd.length) { html += '<span class="caret"></span>\n'; return; }
+        html += '\n';
+        if (t >= at + c.cmd.length / 14 + 0.6 && c.out) html += esc(c.out) + '\n';
+      });
+    }
+    // 外层把内容压到底部，像终端一样新的行在最下面；内层是一整段文字，提示符和命令在同一行
+    return '<div class="term"><div>' + html + PROMPT + '<span class="caret"></span></div></div>';
+  }
+
+  // 封面：在某一刻的画面上压一行大字（html 由录制脚本给出）
+  window.renderCover = (t, html) => {
+    window.renderAt(t);
+    const c = document.createElement('div');
+    c.className = 'cover';
+    c.innerHTML = html;
+    document.body.appendChild(c);
+  };
+
+  window.renderAt = (t) => {
+    const b = S.blocks.find((x) => t < x.end) || S.blocks[S.blocks.length - 1];
+    if (S.kind === 'git') {
+      body.innerHTML = b.scene === 'ad' ? adSlide() : terminal(t);
+      return;
+    }
+    if (b.scene === 'ad') { body.innerHTML = adSlide(); return; }
+    if (b.scene === 'idle') { body.innerHTML = editor(IDLE.js[b.id] || '', Math.floor(t * 2) % 2 === 0, []); return; }
+    const typeStart = b.start + 1.2;
+    const typed = Math.max(0, Math.min(b.code.length, Math.floor((t - typeStart) * 16)));
+    const runAt = Math.max(typeStart + b.code.length / 16 + 1.2, b.start + (b.end - b.start) * 0.4);
+    const shown = t < runAt ? [] : b.output.slice(0, 1 + Math.floor((t - runAt) / 0.5));
+    body.innerHTML = editor(b.code.slice(0, typed), typed < b.code.length || Math.floor(t * 2) % 2 === 0, shown);
+  };
+</script>
+</body>
+</html>

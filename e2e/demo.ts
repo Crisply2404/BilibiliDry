@@ -45,7 +45,7 @@ async function main() {
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(e.message));
     await page.goto(origin);
-    await page.waitForURL(/\/video\/BV1dryAgent1\//);
+    await page.waitForURL(/\/video\/BV1dryJsPit1\//);
     await page.waitForSelector('.bpx-player-container #bilibilidry-host', { state: 'attached', timeout: 15000 });
     assert(true, 'landing redirects to the first video and the real player layer mounts in the player');
 
@@ -53,9 +53,16 @@ async function main() {
     assert(await page.locator('.right-container-inner > #bilibilidry-card + .video-pod-above-modules').count(), 'panel card sits in the right column, above the danmaku list');
     assert(true, 'the card shows Bilibili\'s own summary before any analysis');
     assert(await markShown(panel(page).locator('header img')), 'the card header shows the pixel towel mark');
+    // 页面只在顶部横幅里说一次这是演示，其他地方不再自称“示例”“演示用”
+    const selfLabels = await page.evaluate(() => (document.querySelector('.layout') as HTMLElement).innerText.match(/示例|演示用|模拟模型|演示模式/g));
+    assert(selfLabels === null, `the page does not label itself as a sample outside the banner (${selfLabels})`);
+    await page.locator('[data-guide="analyze"]').waitFor({ timeout: 5000 });
+    assert(true, 'a hint points at the card\'s analyse button');
 
     await panel(page).locator('button', { hasText: '分析这个视频' }).click();
-    await waitPanel(page, 'Agent = 大模型 + 循环 + 工具');
+    await waitPanel(page, 'JS 新手常踩的 6 个坑');
+    await page.locator('[data-guide="skip"]').waitFor({ timeout: 5000 });
+    assert((await page.locator('[data-guide="analyze"]').count()) === 0, 'after the analysis the first hint is gone and the second points at where the skip button appears');
     assert((await page.locator('.bdry-progress div div').count()) >= 10, 'whole-video analysis drew every segment on the progress bar');
     const widths = await page.evaluate(() => {
       const card = document.getElementById('bilibilidry-card')!;
@@ -105,7 +112,7 @@ async function main() {
     await panel(page).locator('nav button', { hasText: '问答' }).click();
     await panel(page).locator('button', { hasText: '有没有提到具体的数据或例子' }).click();
     await waitPanel(page, '处引用和字幕对得上');
-    assert((await panelText(page)).includes('二零二二年'), 'question answered with line citations');
+    assert((await panelText(page)).includes('0.30000000000000004'), 'question answered with line citations');
 
     await page.locator('.bpx-player-container button[aria-label="网页全屏"]').click();
     await page.waitForFunction(() => getComputedStyle(document.getElementById('bilibilidry-card')!).display === 'none', null, { timeout: 5000 });
@@ -122,10 +129,10 @@ async function main() {
     await page.waitForFunction(() => document.querySelector('.next-status')?.textContent?.includes('已分析'), null, { timeout: 30000 });
     await panel(page).locator('nav button', { hasText: '知识库' }).click();
     await panel(page).locator('button', { hasText: '问知识库' }).click();
-    await panel(page).locator('textarea').fill('哪个视频讲过焯水？');
+    await panel(page).locator('textarea').fill('哪个视频讲过删掉的分支怎么找回来？');
     await panel(page).locator('textarea').press('Enter');
     await waitPanel(page, '调用了 1 次工具');
-    assert((await panelText(page)).includes('十年老厨师教你做红烧肉'), 'library agent searched both videos and cited the right one');
+    assert((await panelText(page)).includes('《git 后悔药'), 'library agent searched both videos and cited the right one');
 
     const dash = await context.newPage();
     await dash.goto(new URL('dashboard.html', page.url().replace(/video\/.*$/, '')).href);

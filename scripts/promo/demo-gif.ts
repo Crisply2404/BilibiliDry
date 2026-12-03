@@ -22,9 +22,11 @@ let skipSec = 0;
 try {
   const context = await browser.newContext({ viewport: { width: 1440, height: 860 }, recordVideo: { dir: videoDir, size: { width: 1440, height: 860 } } });
   const page = await context.newPage();
+  // 页面上的两处提示只给第一次来的人看，动图里不要
+  await page.addInitScript(() => sessionStorage.setItem('bdry-demo:guides', '["analyze","skip"]'));
   const recordStart = Date.now();
   await page.goto(origin);
-  await page.waitForURL(/\/video\/BV1dryAgent1\//);
+  await page.waitForURL(/\/video\/BV1dryJsPit1\//);
   await page.waitForFunction(`(${cardText})().includes('B 站 AI 总结')`, null, { timeout: 30000 });
   await page.evaluate(() => {
     const v = document.querySelector('video')!;
@@ -43,7 +45,7 @@ try {
   skipSec = (Date.now() - recordStart) / 1000;
   await page.waitForTimeout(1500);
   await page.locator('#bilibilidry-card').locator('button', { hasText: '分析这个视频' }).click();
-  await page.waitForFunction(`(${cardText})().includes('Agent = 大模型 + 循环 + 工具')`, null, { timeout: 30000 });
+  await page.waitForFunction(`(${cardText})().includes('JS 新手常踩的 6 个坑')`, null, { timeout: 30000 });
   await page.waitForTimeout(1200);
   await page.evaluate(() => void document.querySelector('video')!.play());
   await page.waitForFunction(() => (document.getElementById('bilibilidry-host')?.shadowRoot?.textContent ?? '').includes('跳过寒暄'), null, { timeout: 20000 });

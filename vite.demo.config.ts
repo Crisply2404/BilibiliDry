@@ -26,8 +26,8 @@ export default defineConfig({
     rollupOptions: {
       input: {
         index: path.resolve(root, 'index.html'),
-        agent: path.resolve(root, 'video/BV1dryAgent1/index.html'),
-        pork: path.resolve(root, 'video/BV1dryPork01/index.html'),
+        jsPits: path.resolve(root, 'video/BV1dryJsPit1/index.html'),
+        gitUndo: path.resolve(root, 'video/BV1dryGitUn1/index.html'),
         dashboard: path.resolve(root, 'dashboard.html')
       }
     }

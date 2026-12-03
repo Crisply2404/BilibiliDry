@@ -59,7 +59,7 @@ async function main() {
     assert(extId.length > 10, `service worker booted (${extId})`);
 
     const lines = built.lines;
-    const media = readFileSync(path.join(ROOT, 'demo/public/media/agent-intro.mp4'));
+    const media = readFileSync(path.join(ROOT, 'e2e/media/agent-intro.mp4'));
     await ctx.route('https://www.bilibili.com/video/**', (r) =>
       r.fulfill({
         contentType: 'text/html',

@@ -161,8 +161,11 @@ Trace 只留最近 300 条，算不出整月的花费，所以每条 Trace 结�
 |---|---|
 | 后台、分析、问答、Agent、Trace、IndexedDB、播放器层、右栏卡片、工作台 | 原样运行，和扩展是同一份代码 |
 | `chrome.*` API | `demo/src/chromeShim.ts`：消息、port、`storage`、`tabs` 的最小实现。和 Chrome 一样，页面发出的 `runtime.sendMessage` 只到后台，`tabs.sendMessage` 只到页面 |
-| B 站页面 | 演示页用和 B 站一样的类名搭了播放器和右栏，扩展照常找到它们：标注进度条、把卡片插到弹幕列表上面；点网页全屏会切到抽屉 |
-| B 站接口 | `demo/src/fakeNetwork.ts`：用两份原创字幕模拟 AI 总结接口 |
-| 大模型 | `demo/src/scriptedModel.ts`：按 OpenAI 协议回应（JSON、SSE 流式、tool calls）。分析结果和几个常见问题的回答是事先按字幕写好的；没准备的问题会列出字幕里最相关的几句，并说明这一点 |
+| B 站页面 | 演示页用和 B 站一样的类名搭了播放器（`#bilibili-player` 里的 `.bpx-player-container`）和右栏，扩展照常找到它们：标注进度条、把卡片插到弹幕列表上面；点网页全屏会切到抽屉。页面上有简介、标签、弹幕列表和合集，不用 B 站的标志和名字 |
+| 视频 | 一个虚构的普通 UP 主“阿柚的代码角落”的两期编程小教程（`demo/src/content/`）：字幕按 B 站 AI 字幕的口吻写，里面有开场寒暄、口播广告、重复和跑题。画面是录屏：第一期的代码在编辑器里真的运行，输出是运行出来的；第二期的 git 命令在临时仓库里真的执行过，输出照录（`scripts/demo-video/capture-git.ts`）。`scripts/demo-video/record.ts` 按字幕时间逐帧画出画面并合成视频，画面和字幕一一对上 |
+| B 站接口 | `demo/src/fakeNetwork.ts`：用这两期的字幕模拟 AI 总结接口 |
+| 大模型 | `demo/src/scriptedModel.ts`：按 OpenAI 协议回应（JSON、SSE 流式、tool calls）。分析结果和几个常见问题的回答是事先按字幕写好的；没准备的问题列出字幕里最相关的几句；知识库 Agent 用检索到的片段回答 |
+
+页面只在顶部横幅里说一次这是演示；第一次来的人会看到两处指向真实元素的提示：先点卡片里的“分析这个视频”，分析完再看播放器右下角的“跳过”。
 
 模拟模型靠扩展自己的提示词识别请求类型，改提示词时要同步改它；`npm run e2e:demo` 会在 CI 里把访客的路径走一遍，防止演示悄悄坏掉。

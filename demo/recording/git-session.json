@@ -1,0 +1,66 @@
+{
+  "amend": [
+    {
+      "cmd": "git log --oneline",
+      "out": "0093dc5 登录页：调整按钮颜色\n91630af 登录页：表单和提交"
+    },
+    {
+      "cmd": "git add style.css",
+      "out": ""
+    },
+    {
+      "cmd": "git commit --amend -m \"登录页：调整按钮颜色和样式\"",
+      "out": "[main 4602922] 登录页：调整按钮颜色和样式\n Date: Fri Nov 20 21:00:00 2026 +0800\n 2 files changed, 2 insertions(+), 1 deletion(-)\n create mode 100644 style.css"
+    },
+    {
+      "cmd": "git log --oneline",
+      "out": "4602922 登录页：调整按钮颜色和样式\n91630af 登录页：表单和提交"
+    }
+  ],
+  "soft": [
+    {
+      "cmd": "git reset --soft HEAD~1",
+      "out": ""
+    },
+    {
+      "cmd": "git status --short",
+      "out": "M  index.html\nA  style.css"
+    },
+    {
+      "cmd": "git log --oneline",
+      "out": "91630af 登录页：表单和提交"
+    }
+  ],
+  "restore": [
+    {
+      "cmd": "git diff --stat",
+      "out": " app.js | 3 ++-\n 1 file changed, 2 insertions(+), 1 deletion(-)"
+    },
+    {
+      "cmd": "git restore app.js",
+      "out": ""
+    },
+    {
+      "cmd": "git diff --stat",
+      "out": ""
+    }
+  ],
+  "reflog": [
+    {
+      "cmd": "git branch -D feature-search",
+      "out": "Deleted branch feature-search (was 820f0ff)."
+    },
+    {
+      "cmd": "git reflog -3",
+      "out": "4602922 HEAD@{0}: checkout: moving from feature-search to main\n820f0ff HEAD@{1}: commit: 搜索：先做输入清理\n4602922 HEAD@{2}: checkout: moving from main to feature-search"
+    },
+    {
+      "cmd": "git branch feature-search HEAD@{1}",
+      "out": ""
+    },
+    {
+      "cmd": "git branch",
+      "out": "  feature-search\n* main"
+    }
+  ]
+}
