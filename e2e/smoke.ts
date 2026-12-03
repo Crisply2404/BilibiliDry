@@ -152,6 +152,7 @@ async function main() {
       'without a key, the settings page opens the steps for getting a DeepSeek key'
     );
     assert((await welcomePage.locator('text=未验证').count()) === 0, 'DeepSeek, the evaluated provider, is not marked unverified');
+    assert((await welcomePage.locator('label', { hasText: '播放后自动分析' }).locator('button[role=switch]').getAttribute('aria-checked')) === 'false', 'automatic analysis is off on a fresh install');
     await welcomePage.locator('button', { hasText: '通义千问' }).click();
     assert((await welcomePage.locator('text=未验证').count()) === 1, 'a provider that was never evaluated is marked unverified');
     const ext = await ctx.newPage();
@@ -159,7 +160,7 @@ async function main() {
     await ext.waitForSelector('text=模型服务');
     const feedback = await ext.locator('a', { hasText: '反馈问题' }).getAttribute('href');
     assert(feedback?.includes('/issues/new?template=bug.yml&version='), `the settings page links to the bug template with the version (${feedback})`);
-    await ext.evaluate((baseUrl) => chrome.storage.local.set({ 'settings.v1': { provider: 'custom', baseUrl, apiKey: 'test-key', model: 'mock', reasoning: 'off', developerMode: true, showOnProgress: true, autoAnalyzeDailyLimit: 30 } }), mock.baseUrl);
+    await ext.evaluate((baseUrl) => chrome.storage.local.set({ 'settings.v1': { provider: 'custom', baseUrl, apiKey: 'test-key', model: 'mock', reasoning: 'off', developerMode: true, showOnProgress: true, autoAnalyze: true, autoAnalyzeDailyLimit: 30 } }), mock.baseUrl);
     // 先当作今天已经自动分析了 30 个视频，到了每天上限
     const today = new Date().toLocaleDateString('sv');
     await ext.evaluate((day) => chrome.storage.local.set({ 'spend.v1': { [day]: { usd: 0, pricedCalls: 0, unpricedCalls: 0, promptTokens: 0, completionTokens: 0, autoAnalyses: 30 } } }), today);

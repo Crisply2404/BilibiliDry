@@ -28,7 +28,7 @@ export const DEFAULT_SETTINGS: Settings = {
   model: findPreset('deepseek')!.model,
   reasoning: 'off',
   embeddingModel: '',
-  autoAnalyze: true,
+  autoAnalyze: false,
   autoAnalyzeDailyLimit: 30,
   autoSkip: false,
   skipReasons: ['ad', 'smalltalk', 'repeat'],
@@ -87,6 +87,19 @@ export function normalizeSettings(raw: Partial<Settings> | undefined): Settings 
 export async function loadSettings(): Promise<Settings> {
   const got = await chrome.storage.local.get(KEY);
   return normalizeSettings(got[KEY] as Partial<Settings> | undefined);
+}
+
+/**
+ * 2.0.x 里“播放后自动分析”默认打开，设置页保存时会把这个默认值一起存下来，分不出是不是用户自己打开的。
+ * 现在默认关闭，已经存下的设置在升级后关掉一次，之后用户自己打开的不再改动。
+ */
+const AUTO_ANALYZE_OFF = 'migrations.autoAnalyzeOff';
+export async function migrateSettings(): Promise<void> {
+  const got = await chrome.storage.local.get([KEY, AUTO_ANALYZE_OFF]);
+  if (got[AUTO_ANALYZE_OFF]) return;
+  const stored = got[KEY] as Partial<Settings> | undefined;
+  if (stored?.autoAnalyze) await chrome.storage.local.set({ [KEY]: { ...stored, autoAnalyze: false } });
+  await chrome.storage.local.set({ [AUTO_ANALYZE_OFF]: true });
 }
 
 export async function saveSettings(patch: Partial<Settings>): Promise<Settings> {

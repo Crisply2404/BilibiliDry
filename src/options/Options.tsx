@@ -251,7 +251,7 @@ export function Options() {
 
       <section className="card space-y-4 p-5">
         <h2 className="text-[15px] font-semibold">观看体验</h2>
-        <Toggle checked={draft.autoAnalyze} onChange={(v) => set({ autoAnalyze: v })} label="播放后自动分析" hint="没分析过的视频播放满 10 秒就开始分析，只点开看一眼的不会花钱。一个十几分钟的视频约一分多钱；关闭后在卡片里手动点“分析这个视频”" />
+        <Toggle checked={draft.autoAnalyze} onChange={(v) => set({ autoAnalyze: v })} label="播放后自动分析" hint="默认关闭：想分析哪个视频，就在卡片里点“分析这个视频”。打开后，没分析过的视频播放满 10 秒就自动开始分析，一个十几分钟的视频约一分多钱" />
         {draft.autoAnalyze && (
           <label className="flex items-center gap-2 pl-12 text-[13px] text-slate-700">
             每天最多自动分析

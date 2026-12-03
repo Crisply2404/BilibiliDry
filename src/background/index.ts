@@ -4,7 +4,7 @@ import { toSrt } from '../core/export/srt';
 import { redact } from '../core/llm/openaiCompat';
 import { correctSegment, segmentStats } from '../core/playback';
 import type { AutoAnalyzeResult, Request, Response, TabCommand, VideoBundle } from '../shared/protocol';
-import { loadSettings, normalizeSettings, saveSettings } from '../shared/settings';
+import { loadSettings, migrateSettings, normalizeSettings, saveSettings } from '../shared/settings';
 import { ensureCaptions, ensureVideo } from './bilibili';
 import { attachChatPort } from './chat';
 import * as store from './db';
@@ -14,6 +14,7 @@ import { invalidate, searchLibrary, searchVideo, toResultItems } from './library
 import { testConnection } from './llm';
 import { spendSummary, takeAutoAnalysis } from './spend';
 
+void migrateSettings();
 void recoverInterruptedJobs();
 
 // The toolbar button shows or hides the panel on a video page; anywhere else it opens the library.
